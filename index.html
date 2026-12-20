@@ -320,7 +320,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.27';
+const APPV='2026-12-20.28';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -329,6 +329,10 @@ async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cac
  addEventListener('touchstart',e=>{y0=(scrollY<=0&&!document.querySelector('.picker,.big-ph'))?e.touches[0].clientY:null;pulled=false},{passive:true});
  addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy>10){const k=Math.min(dy,120);ind.style.transform=`translate(-50%,${k-80}px)`;pulled=dy>90;ind.textContent=pulled?'Release to refresh':'Pull to refresh'}},{passive:true});
  addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(pulled){ind.textContent='Refreshing…';location.replace('./?v='+Date.now()+location.hash)}else ind.style.transform='translate(-50%,-80px)'});}
+let FX=(()=>{try{return JSON.parse(localStorage.getItem('fx'))||null}catch(e){return null}})();
+const fxRate=()=>FX&&FX.r>0?FX.r:1/1.15;
+async function getFx(){if(FX&&FX.t&&Date.now()-FX.t<6*36e5)return;try{const r=await fetch('https://api.frankfurter.app/latest?from=EUR&to=GBP',{cache:'no-store'});const j=await r.json();const v=j&&j.rates&&+j.rates.GBP;if(v>0){FX={r:v,d:j.date,t:Date.now()};localStorage.setItem('fx',JSON.stringify(FX));if(typeof renderCosts==='function'&&location.hash.includes('costs'))renderCosts()}}catch(e){}}
+getFx();
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 const EXEC='https://script.google.com/macros/s/AKfycbz4Upwfljdg8Mfyd-7UiOe98UZcTb9RexNG9Dj4VgmIeGGNqNj2dbQ7OD48_fwDCQFO/exec';
 async function API(fn,...args){
@@ -656,7 +660,7 @@ function renderCosts(){
  const pay=[];let i=0,j=0;while(i<debt.length&&j<cred.length){const x=Math.min(debt[i][1],cred[j][1]);pay.push([debt[i][0],cred[j][0],x]);debt[i][1]-=x;cred[j][1]-=x;if(debt[i][1]<0.01)i++;if(cred[j][1]<0.01)j++}
  {const b=myBalance(),tot=costs.reduce((a,x)=>a+(+x.amount||0),0);$('#myBal').innerHTML=(b==null?`<div class="dim">${me?'':'<button type="button" class="chip" data-pick="1">Tap to pick your name</button> to see what you owe.'}</div>`:Math.abs(b)<0.01?`<div class="sumtop">Your family is all square</div>`:`<div class="sumtop" style="color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'Your family is owed '+eur(b):'Your family owes '+eur(-b)}</div>`)+`<div class="dim" style="margin-bottom:6px">${costs.length?eur(tot)+' added so far, '+costs.length+' cost'+(costs.length===1?'':'s'):'No costs added yet.'}</div>`}
  $('#balBox').innerHTML=rows.length?`<div class="sec">By family</div>`+rows.map(([k,v])=>`<div class="bal"><span>${esc(k)}</span><span class="${v>0?'pos':'neg'}">${v>0?'is owed '+eur(v):'owes '+eur(-v)}</span></div>`).join('')+
-  `<div class="sec">To settle up</div>`+pay.map(([a,b,x])=>`<div class="bal"><span>${esc(a)} pays ${esc(b)}</span><span>${gbp(x/1.15)}<small class="dim" style="display:block;font-weight:400">${eur(x)}</small></span></div>`).join('')+`<p class="dim" style="font-size:13px">In pounds at €1.15 to £1, the cost sheet's rate.</p>`:'<p class="empty">Everyone is square.</p>';
+  `<div class="sec">To settle up</div>`+pay.map(([a,b,x])=>`<div class="bal"><span>${esc(a)} pays ${esc(b)}</span><span>${gbp(x*fxRate())}<small class="dim" style="display:block;font-weight:400">${eur(x)}</small></span></div>`).join('')+`<p class="dim" style="font-size:13px">${FX&&FX.r>0?`In pounds at today's exchange rate: €1 = £${FX.r.toFixed(4)} (European Central Bank, ${esc(FX.d||'')})`:`In pounds at €1.15 to £1 (the cost sheet's rate) until today's exchange rate loads`}.</p>`:'<p class="empty">Everyone is square.</p>';
 }
 async function addPerson(){const n=$('#pname').value.trim().slice(0,40),m=$('#rmsg');
  if(!n){m.textContent='Type a name first.';m.className='msg err';return}
