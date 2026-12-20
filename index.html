@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.46';
+const APPV='2026-12-20.47';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -493,7 +493,7 @@ function renderCook(){
  const M=meals(),mine=mineId();
  const sel=cookSel&&M.find(m=>m.id===cookSel);
  if(sel){renderMeal(sel);return}
- let h=`<h2 class="lt">My meal</h2><div class="card"><p style="margin:0 0 4px">Pick the meal you're leading. You'll get its recipe and shopping list, and you can suggest changes for Phil and Claude to look into. Open a dinner to switch it to eating out.</p>${me?'':nameBox()}
+ let h=`<h2 class="lt">My meal</h2><div style="display:flex;gap:8px;margin:0 0 12px"><button type="button" class="btn" data-nav="shop" style="flex:1;margin:0">🛒 Shopping list</button><button type="button" class="btn ghost" data-nav="drinks" style="flex:1;margin:0">🍷 Drinks</button></div><div class="card"><p style="margin:0 0 4px">Pick the meal you're leading. You'll get its recipe and shopping list, and you can suggest changes for Phil and Claude to look into. Open a dinner to switch it to eating out.</p>${me?'':nameBox()}
   ${live?'':`<p class="msg err" id="offline">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting so picks can be shared…'}</p>`}</div>`;
  for(const kind of['Dinner','Breakfast','Packed lunch']){
   h+=`<div class="sec">${kind==='Packed lunch'?'Packed lunches (made at the chalet each ski morning)':kind+'s'}</div><div class="list">`;
