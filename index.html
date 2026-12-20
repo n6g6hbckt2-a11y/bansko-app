@@ -61,7 +61,7 @@ body:not([data-view=days]):not([data-view=cook]) .who{display:none}
 .hi{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:15px}.hi button{border:0;background:none;color:var(--acc);font-weight:600;min-height:44px;padding:0}
 details.fold{background:var(--card);border-radius:18px;margin:0 0 12px}details.fold>summary{list-style:none;padding:16px;font:600 18px Outfit,system-ui,sans-serif;display:flex;justify-content:space-between;align-items:center;cursor:pointer;min-height:56px}
 details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:'›';font-size:24px;color:var(--mute);transition:transform .2s}details.fold[open]>summary::after{transform:rotate(90deg)}
-details.fold>.body{padding:0 16px 16px}details.fold .card{background:var(--bg)}
+details.fold>.body{padding:0 16px 16px}details.fold .card{background:var(--bg)}.card details.fold{background:var(--bg);margin:12px 0 0}
 .pay{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 10px;font-size:14px;align-items:baseline}.pay>div{padding:8px 0;border-top:1px solid var(--line)}.pay .h{border-top:0;color:var(--mute);font-size:13px;padding-bottom:2px}.pay .r{text-align:right;font-variant-numeric:tabular-nums}.pay .me{font-weight:700}.pay .tot{font-weight:700;border-top:2px solid var(--line)}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-80px);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgb(0 0 0/.2);z-index:40;transition:transform .15s}
 .crop{position:fixed;inset:0;z-index:35;background:#000;color:#fff;display:grid;grid-template-rows:auto 1fr auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));touch-action:none}
@@ -253,7 +253,13 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
   <div class="card" id="payBox"></div>
   <details class="fold" id="fcFold"><summary>Forecast: further costs by family</summary><div class="body" id="fcBox"></div></details>
   <details class="fold" id="tripFold"><summary>Forecast: full trip cost</summary><div class="body" id="tripBox"></div></details>
-  <div class="card"><h3>Shared costs added in the app</h3><div id="myBal"></div><div id="balBox"></div></div>
+  <div class="card"><h3>Shared costs added in the app</h3><div id="myBal"></div><div id="balBox"></div>
+   <details class="fold inner" id="payFold"><summary>Record a payment</summary><div class="body">
+    <p class="dim" style="margin:0 0 6px">When one family pays another back, add it here and the balances update.</p>
+    <div class="row2"><div><label class="f" for="pyfrom">Who paid</label><select id="pyfrom"></select></div><div><label class="f" for="pyto">Paid to</label><select id="pyto"></select></div></div>
+    <label class="f" for="pyamt">Amount (£)</label><input type="text" id="pyamt" inputmode="decimal" placeholder="30">
+    <button type="button" class="btn" id="pyadd">Record payment</button><div class="msg" id="pymsg"></div>
+   </div></details><div id="payList"></div></div>
   <details class="fold" id="addFold"><summary>Add a cost</summary><div class="body">
    <label class="f" for="cwhat">What was it</label><input type="text" id="cwhat" placeholder="Chalet deposit">
    <div class="row2"><div><label class="f" for="camt">Amount (€)</label><input type="text" id="camt" inputmode="decimal" placeholder="250"></div>
@@ -320,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.30';
+const APPV='2026-12-20.32';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -366,14 +372,16 @@ async function setOut(dayId,val,btn){const c=claims['out:'+dayId];if(btn){btn.di
  try{if(c)apply(await API('unclaim','out:'+dayId,c.name));apply(await API('claim','out:'+dayId,val?'yes':'no'));render()}
  catch(e){if(btn){btn.disabled=false;btn.textContent=errMsg(e)}}}
 const outToggle=d=>d.id==='sun'?'':`<button type="button" class="chip" data-out="${d.id}" data-v="${outOf(d)?0:1}">${outOf(d)?'Switch to cooking in':'Switch to eating out'}</button>`;
-const sheetLead=m=>m.kind==='Dinner'?m.day.dLead:m.kind==='Breakfast'?m.day.bLead:(m.day.lLead||'');
+const sheetLead=m=>m.out?'':m.kind==='Dinner'?m.day.dLead:m.kind==='Breakfast'?m.day.bLead:(m.day.lLead||'');
 const skiLunch=d=>!!(d.lunch||d.id==='mon');
 function meals(){const m=[];for(const d of D.days){
- if(d.main)m.push({id:d.id+'-d',day:d,kind:'Dinner',out:outOf(d),title:dinnerTitle(d),sec:D.sections.indexOf(D.sections.find(s=>s.startsWith(d.label+' dinner')))});
+ if(d.main)m.push({id:d.id+(outOf(d)?'-o':'-d'),day:d,kind:'Dinner',out:outOf(d),title:dinnerTitle(d),sec:D.sections.indexOf(D.sections.find(s=>s.startsWith(d.label+' dinner')))});
  if(d.breakfast)m.push({id:d.id+'-b',day:d,kind:'Breakfast',title:d.breakfast,sec:5});
  if(skiLunch(d))m.push({id:d.id+'-l',day:d,kind:'Packed lunch',title:'Packed lunches for the slopes',sec:D.sections.findIndex(s=>/lunch/i.test(s))});}
  return m}
 const leadOf=(id,sheet)=>claims[id]?.name||sheet||'';
+const orgOf=d=>leadOf(d.id+'-o','');
+const orgLine=d=>{const n=orgOf(d);return `<div class="lead">${n?`Organiser: <b>${esc(n)}</b>`:'Nobody organising yet.'} ${n?'':`<button type="button" class="chip small" data-openmeal="${d.id}-o">I'll organise it</button>`}</div>`};
 const mineId=()=>Object.keys(claims).find(k=>me&&claims[k].name===me);
 
 function mealRow(label,main,veg,extra=''){
@@ -402,7 +410,7 @@ function renderDay(){
  if(skiLunch(d))h+=mealRow('Packed lunch',D.lunch.text,D.lunch.veg,leadLine(d.id+'-l',d.lLead||''));
  h+=`</dl>`;
  if(d.ski!==false){h+=`<div class="sec">Skiing <span class="status">plan, not booked</span></div>`+D.ski.day.map(([t,x])=>`<div class="tline"><span>${esc(t)}</span><span>${esc(x)}</span></div>`).join('')+((D.ski.adultDays||[]).includes(d.id)?`<div class="tline"><span>9:00 to 11:00</span><span>Adults\u2019 lesson (same start as the kids)</span></div>`:'')}
- if(outOf(d)){h+=`<div class="sec">Evening</div><p style="margin:4px 0"><b>Eating out</b> tonight.</p>${outToggle(d)}`}
+ if(outOf(d)){h+=`<div class="sec">Evening</div><p style="margin:4px 0"><b>Eating out</b> tonight.</p>${orgLine(d)}${outToggle(d)}`}
  else if(d.eatOut){h+=`<div class="sec">Evening</div><p style="margin:4px 0"><b>Cooking in</b>, dish not picked yet.</p><p class="dim" style="margin:0 0 4px;font-size:14px">Open this dinner in My meal, say you'll lead it and pick or suggest a dish. Claude adds the recipe and shopping list.</p>${leadLine(d.id+'-d',d.dLead)}${outToggle(d)}`}
  else if(d.main){
   h+=`<div class="sec">Evening</div><dl style="margin:0">`;
@@ -472,7 +480,7 @@ function renderCook(){
  for(const kind of['Dinner','Breakfast','Packed lunch']){
   h+=`<div class="sec">${kind==='Packed lunch'?'Packed lunches (made at the chalet each ski morning)':kind+'s'}</div><div class="list">`;
   h+=M.filter(m=>m.kind===kind).map(m=>{const n=leadOf(m.id,sheetLead(m));const isMine=m.id===mine;
-   return `<button type="button" class="item" data-meal="${m.id}"><span><b>${esc(m.day.label)}: ${esc(m.title)}</b><small>${n?'Cook: '+esc(n):'Nobody leading yet'}</small></span>${m.out?'<span class="tag">Eating out</span>':`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':n?'Taken':'Free'}</span>`}</button>`}).join('');
+   return `<button type="button" class="item" data-meal="${m.id}"><span><b>${esc(m.day.label)}: ${esc(m.title)}</b><small>${m.out?(n?'Organiser: '+esc(n):'Eating out · nobody organising yet'):n?'Cook: '+esc(n):'Nobody leading yet'}</small></span>${m.out?`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':'Eating out'}</span>`:`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':n?'Taken':'Free'}</span>`}</button>`}).join('');
   h+=`</div>`}
  $('#cookBox').innerHTML=h;
 }
@@ -480,12 +488,12 @@ function renderMeal(m){
  const sheet=sheetLead(m),c=claims[m.id],n=leadOf(m.id,sheet);
  const isMine=c&&me&&c.name===me;
  let h=`<button type="button" class="back" id="mback">‹ All meals</button><div class="card"><div class="dim">${esc(m.day.label)} ${m.kind.toLowerCase()}${m.kind!=='Dinner'&&D.breakfastCount&&D.breakfastCount[m.day.id]?' for '+D.breakfastCount[m.day.id]:''}</div><h3 style="font-size:22px;margin:2px 0 6px">${esc(m.title)}</h3>
-  <div class="lead">${n?`Cook: <b>${esc(n)}</b>`:'Nobody is leading this yet.'}</div>`;
+  <div class="lead">${m.out?(n?`Organiser: <b>${esc(n)}</b>`:'Nobody is organising this yet.'):n?`Cook: <b>${esc(n)}</b>`:'Nobody is leading this yet.'}</div>`;
  if(isMine)h+=`<button type="button" class="btn ghost" id="unclaim">I can't do this one any more</button>`;
- else if(!c)h+=`${me?'':nameBox()}<button type="button" class="btn" id="claim" ${live?'':'disabled'}>I'll lead this meal</button>${live?'':`<p class="msg err">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting…'}</p>`}`;
+ else if(!c)h+=`${me?'':nameBox()}<button type="button" class="btn" id="claim" ${live?'':'disabled'}>${m.out?"I'll organise this meal out":"I'll lead this meal"}</button>${live?'':`<p class="msg err">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting…'}</p>`}`;
  h+=`${m.kind==='Dinner'&&!(outOf(m.day)||m.day.eatOut)?outToggle(m.day):''}<div class="msg" id="cmsg"></div></div>`;
  if(m.kind==='Dinner'){const d=m.day;
-  if(outOf(d)||d.eatOut){h+=`<div class="card"><p style="margin:0 0 4px"><b>${outOf(d)?'Eating out tonight':'Cooking in, dish not picked yet'}</b></p>${outOf(d)?'':'<p class="dim" style="margin:0;font-size:14px">Pick or suggest a dish below and Claude adds the recipe and shopping list.</p>'}${outToggle(d)}</div>`}else{
+  if(outOf(d)||d.eatOut){h+=`<div class="card"><p style="margin:0 0 4px"><b>${outOf(d)?'Eating out tonight':'Cooking in, dish not picked yet'}</b></p>${outOf(d)?'<p class="dim" style="margin:0 0 4px;font-size:14px">The organiser picks the place, books a table for 15 (say there are nut allergies) and tells everyone the time.</p>':'<p class="dim" style="margin:0;font-size:14px">Pick or suggest a dish below and Claude adds the recipe and shopping list.</p>'}${outToggle(d)}</div>`}else{
   h+=`<div class="card"><dl style="margin:0">${mealRow('Nibbles',d.nibbles==='As Monday'?D.days.find(x=>x.id==='mon').nibbles:d.nibbles,'')}${mealRow('Starter',d.starter,'')}${mealRow('Main',d.main,d.veg)}${mealRow('Dessert',d.dessert,'')}</dl>${noteHTML(d.notes,true)}</div>`;
   h+=d.recipes.map(recipeHTML).join('');}
  }else if(m.kind==='Packed lunch'){
@@ -654,7 +662,7 @@ function renderCosts(){
  people=[...people].sort((a,b)=>(a.order??99)-(b.order??99)||(a.kind>b.kind?1:a.kind<b.kind?-1:0)||a.name.localeCompare(b.name));
  $('#roster').innerHTML=people.length?people.map(p=>`<span class="pchk">${esc(p.name)}<span class="dim">${p.kind==='child'?'child':''}</span></span>`).join('')+`<span class="dim" style="align-self:center">${people.filter(p=>p.kind!=='child').length} adults, ${people.filter(p=>p.kind==='child').length} kids</span>`:'<span class="dim">Nobody added yet.</span>';
  shareBoxes();renderShq();
- const list=[...costs].sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+ const list=[...costs].filter(c=>!isPay(c)).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
  const total=list.reduce((a,c)=>a+(+c.amount||0),0);
  $('#costList').innerHTML=list.length?`<div class="dim" style="margin-bottom:4px">${list.length} costs, ${eur(total)} in all</div>`+list.map(c=>{const n=(c.share||[]).length,each=n?(+c.amount)/n:0;
   return `<div class="cost"><span class="big">${esc(c.what)}</span><span class="amt">${eur(+c.amount||0)}</span><span class="dim">${c.paidBy?'Paid by '+esc(pname(c.paidBy)):'Not paid yet'} · ${n?`split ${n} ways, ${eur(each)} each: ${esc((c.share||[]).map(pname).join(', '))}`:'not split yet'}${c.note?' · '+esc(c.note):''} · added by ${esc(c.name||'someone')} ${esc(when(c.at))} <button type="button" class="chip small" data-cdel="${esc(c.id)}">${delAsk===c.id?'Tap again to delete':'Delete'}</button></span></div>`}).join(''):'<p class="empty">No costs added yet.</p>';
@@ -663,10 +671,23 @@ function renderCosts(){
  const rows=Object.entries(bal).filter(([,v])=>Math.abs(v)>=0.01);
  const cred=rows.filter(([,v])=>v>0).map(([k,v])=>[k,v]).sort((a,b)=>b[1]-a[1]),debt=rows.filter(([,v])=>v<0).map(([k,v])=>[k,-v]).sort((a,b)=>b[1]-a[1]);
  const pay=[];let i=0,j=0;while(i<debt.length&&j<cred.length){const x=Math.min(debt[i][1],cred[j][1]);pay.push([debt[i][0],cred[j][0],x]);debt[i][1]-=x;cred[j][1]-=x;if(debt[i][1]<0.01)i++;if(cred[j][1]<0.01)j++}
- {const b=myBalance(),tot=costs.reduce((a,x)=>a+(+x.amount||0),0);$('#myBal').innerHTML=(b==null?`<div class="dim">${me?'':'<button type="button" class="chip" data-pick="1">Tap to pick your name</button> to see what you owe.'}</div>`:Math.abs(b)<0.01?`<div class="sumtop">Your family is all square</div>`:`<div class="sumtop" style="color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'Your family is owed '+eur(b):'Your family owes '+eur(-b)}</div>`)+`<div class="dim" style="margin-bottom:6px">${costs.length?eur(tot)+' added so far, '+costs.length+' cost'+(costs.length===1?'':'s'):'No costs added yet.'}</div>`}
+ {const cs=costs.filter(c=>!isPay(c)),b=myBalance(),tot=cs.reduce((a,x)=>a+(+x.amount||0),0);$('#myBal').innerHTML=(b==null?`<div class="dim">${me?'':'<button type="button" class="chip" data-pick="1">Tap to pick your name</button> to see what you owe.'}</div>`:Math.abs(b)<0.01?`<div class="sumtop">Your family is all square</div>`:`<div class="sumtop" style="color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'Your family is owed '+eur(b):'Your family owes '+eur(-b)}</div>`)+`<div class="dim" style="margin-bottom:6px">${cs.length?eur(tot)+' added so far, '+cs.length+' cost'+(cs.length===1?'':'s'):'No costs added yet.'}</div>`}
  $('#balBox').innerHTML=rows.length?`<div class="sec">By family</div>`+rows.map(([k,v])=>`<div class="bal"><span>${esc(k)}</span><span class="${v>0?'pos':'neg'}">${v>0?'is owed '+eur(v):'owes '+eur(-v)}</span></div>`).join('')+
-  `<div class="sec">To settle up</div>`+pay.map(([a,b,x])=>`<div class="bal"><span>${esc(a)} pays ${esc(b)}</span><span>${gbp(x*fxRate())}<small class="dim" style="display:block;font-weight:400">${eur(x)}</small></span></div>`).join('')+`<p class="dim" style="font-size:13px">${FX&&FX.r>0?`In pounds at today's exchange rate: €1 = £${FX.r.toFixed(4)} (${esc(FX.by||'European Central Bank')}, ${esc(FX.d||'')})`:`In pounds at €1.15 to £1 (the cost sheet's rate) until today's exchange rate loads`}.</p>`:'<p class="empty">Everyone is square.</p>';
+  `<div class="sec">To settle up</div>`+pay.map(([a,b,x])=>`<div class="bal"><span>${esc(a)} pays ${esc(b)}<button type="button" class="chip small" style="margin-left:6px" data-payfill="${esc(a)}|${esc(b)}|${(x*fxRate()).toFixed(2)}">Paid it</button></span><span>${gbp(x*fxRate())}<small class="dim" style="display:block;font-weight:400">${eur(x)}</small></span></div>`).join('')+`<p class="dim" style="font-size:13px">${FX&&FX.r>0?`In pounds at today's exchange rate: €1 = £${FX.r.toFixed(4)} (${esc(FX.by||'European Central Bank')}, ${esc(FX.d||'')})`:`In pounds at €1.15 to £1 (the cost sheet's rate) until today's exchange rate loads`}.</p>`:'<p class="empty">Everyone is square.</p>';
+ const fams=[...new Set(people.map(p=>famOf(p.id)))],opt=fams.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');
+ const pf=$('#pyfrom').value,pt=$('#pyto').value;$('#pyfrom').innerHTML=opt;$('#pyto').innerHTML=opt;
+ $('#pyfrom').value=pf||(myId?famOf(myId):fams[0]);$('#pyto').value=pt||(pay[0]?pay[0][1]:fams[1]||fams[0]);
+ const pl=costs.filter(isPay).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+ $('#payList').innerHTML=pl.length?`<div class="sec">Payments made</div>`+pl.map(c=>`<div class="bal"><span>${esc(famOf(c.paidBy))} paid ${esc(famOf((c.share||[])[0]))}<small class="dim" style="display:block">${esc(when(c.at))}${c.name?' · added by '+esc(c.name):''} <button type="button" class="chip small" data-cdel="${esc(c.id)}">${delAsk===c.id?'Tap again to delete':'Delete'}</button></small></span><span>${esc((c.note.match(/£[\d.,]+/)||[gbp((+c.amount||0)*fxRate())])[0])}<small class="dim" style="display:block;font-weight:400">${eur(+c.amount||0)}</small></span></div>`).join(''):'';
 }
+async function addPay(){const m=$('#pymsg'),f=$('#pyfrom').value,t=$('#pyto').value,g=parseFloat($('#pyamt').value.replace(/[£,\s]/g,''));
+ if(!(g>0)){m.textContent='Add the amount in pounds.';m.className='msg err';return}
+ if(f===t){m.textContent='Pick two different families.';m.className='msg err';return}
+ const a=famRep(f),b=famRep(t);if(!a||!b){m.textContent='Could not find those families.';m.className='msg err';return}
+ const btn=$('#pyadd');btn.disabled=true;
+ try{apply(await API('addCost',{what:'Payment: '+f+' to '+t,amount:Math.round(g/fxRate()*100)/100,paidBy:a,share:[b],note:'#pay '+gbp(g)+' at €1 = £'+fxRate().toFixed(4),name:me||''}));$('#pyamt').value='';m.textContent='Recorded.';m.className='msg';renderCosts()}
+ catch(e){m.textContent=errMsg(e);m.className='msg err'}
+ btn.disabled=false}
 async function addPerson(){const n=$('#pname').value.trim().slice(0,40),m=$('#rmsg');
  if(!n){m.textContent='Type a name first.';m.className='msg err';return}
  if(people.some(p=>p.name.toLowerCase()===n.toLowerCase())){m.textContent='Already on the list.';m.className='msg err';return}
@@ -757,6 +778,8 @@ function dayOf(td){return D.days.find(x=>x.date===td)}
 function todayStr(){const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}
 // balances are per family: kids' shares count against their family
 const famOf=id=>{const p=people.find(x=>x.id===id);return p?(p.household||p.name):'Someone'};
+const isPay=c=>/^#pay/.test(c.note||'');
+const famRep=f=>{const m=people.filter(p=>famOf(p.id)===f);return (m.find(p=>p.kind!=='child')||m[0]||{}).id};
 function famBal(){const bal={};people.forEach(p=>bal[famOf(p.id)]=0);
  for(const c of costs){const a=+c.amount||0,sh=c.share||[];if(!c.paidBy||!sh.length)continue;const f=famOf(c.paidBy);bal[f]=(bal[f]||0)+a;sh.forEach(id=>{const g=famOf(id);bal[g]=(bal[g]||0)-a/sh.length})}
  return bal}
@@ -780,17 +803,17 @@ function renderHome(){
  const a=D.days.find(x=>x.id==='s14');
  if(a&&!during&&days>0){const al=leadOf('s14-d',a.dLead),ao=outOf(a);
   h+=`<div class="card"><h3>Arrival evening, ${esc(a.label)}</h3>
-  <div class="kv"><span>Dinner</span><span><b>${ao?'Eating out':a.eatOut?'Not planned yet':esc((veg&&a.veg?a.veg:a.main).split('. ')[0])}</b><small>${ao?'Fly out and settle in, then dinner in town':(al?'Cook: '+esc(al):'Nobody cooking yet')}</small></span></div>
-  <button type="button" class="more" data-go="s14">See the evening ›</button></div>`}
+  <div class="kv"><span>Dinner</span><span><b>${ao?'Eating out':a.eatOut?'Not planned yet':esc((veg&&a.veg?a.veg:a.main).split('. ')[0])}</b><small>${ao?(orgOf(a)?'Organiser: '+esc(orgOf(a)):'Nobody organising yet'):(al?'Cook: '+esc(al):'Nobody cooking yet')}</small></span></div>
+  ${ao&&!orgOf(a)?`<button type="button" class="more" data-openmeal="s14-o">I'll organise it ›</button>`:''}<button type="button" class="more" data-go="s14">See the evening ›</button></div>`}
  h+=`<div class="card"><h3>${today?'Today':'First day, '+esc(d.label)}</h3>
   ${d.breakfast?`<div class="kv"><span>Breakfast</span><span><b>${esc(veg&&d.bVeg?d.bVeg:d.breakfast)}</b><small>${D.breakfastCount?'For '+D.breakfastCount[d.id]+' · ':''}${bl?'Cook: '+esc(bl):'Nobody cooking yet'}</small></span></div>`:''}
-  ${skiLunch(d)?`<div class="kv"><span>Lunch</span><span><b>Packed lunches</b><small>${leadOf(d.id+'-l',d.lLead||'')?'Made by '+esc(leadOf(d.id+'-l',d.lLead||'')):'Nobody making them yet'}</small></span></div>`:''}${d.main?`<div class="kv"><span>Dinner</span><span><b>${outOf(d)?'Eating out':d.eatOut?'Not planned yet':esc((veg&&d.veg?d.veg:d.main).split('. ')[0])}</b><small>${dl?'Cook: '+esc(dl):'Nobody cooking yet'}</small></span></div>`:''}
+  ${skiLunch(d)?`<div class="kv"><span>Lunch</span><span><b>Packed lunches</b><small>${leadOf(d.id+'-l',d.lLead||'')?'Made by '+esc(leadOf(d.id+'-l',d.lLead||'')):'Nobody making them yet'}</small></span></div>`:''}${d.main?`<div class="kv"><span>Dinner</span><span><b>${outOf(d)?'Eating out':d.eatOut?'Not planned yet':esc((veg&&d.veg?d.veg:d.main).split('. ')[0])}</b><small>${outOf(d)?(orgOf(d)?'Organiser: '+esc(orgOf(d)):'Nobody organising yet'):dl?'Cook: '+esc(dl):'Nobody cooking yet'}</small></span></div>`:''}
   <div class="kv"><span>Skiing</span><span><b>${esc(ski)}</b><small>${D.ski.items.some(i=>/^booked/i.test(i.status))?'':'Times are provisional until booked'}</small></span></div>
   <button type="button" class="more" data-go="${d.id}">See the full day ›</button></div>`;
  // still to sort
- if(!during&&days>0){const todo=D.ski.items.filter(i=>!/^booked/i.test(i.status));const ms=meals().filter(m=>!m.out),free=ms.filter(m=>!m.out&&!leadOf(m.id,sheetLead(m)));
-  if(todo.length||free.length)h+=`<div class="card"><h3>Still to sort</h3>${todo.map(i=>`<div class="todo"><span>${esc(i.what)}</span><span class="status">${esc(i.status)}</span></div>`).join('')}
-  ${free.length?`<div class="todo"><span>Meals without a cook</span><span class="status">${free.length} of ${ms.length}</span></div>`:''}
+ if(!during&&days>0){const todo=D.ski.items.filter(i=>!/^booked/i.test(i.status));const ms=meals().filter(m=>!m.out),free=ms.filter(m=>!m.out&&!leadOf(m.id,sheetLead(m))),outs=meals().filter(m=>m.out),noOrg=outs.filter(m=>!leadOf(m.id,''));
+  if(todo.length||free.length||noOrg.length)h+=`<div class="card"><h3>Still to sort</h3>${todo.map(i=>`<div class="todo"><span>${esc(i.what)}</span><span class="status">${esc(i.status)}</span></div>`).join('')}
+  ${free.length?`<div class="todo"><span>Meals without a cook</span><span class="status">${free.length} of ${ms.length}</span></div>`:''}${noOrg.length?`<div class="todo"><span>Meals out without an organiser</span><span class="status">${noOrg.length} of ${outs.length}</span></div>`:''}
   <button type="button" class="more" data-nav="ski">Ski bookings ›</button>${free.length?`<button type="button" class="more" data-nav="cook" style="padding-top:0">Pick a meal to cook ›</button>`:''}</div>`}
  // money
  const b=myBalance(),tot=costs.reduce((a,c)=>a+(+c.amount||0),0);
@@ -837,6 +860,7 @@ document.addEventListener('click',e=>{
  else if(t.dataset.go){dayId=t.dataset.go;store.set('day',dayId);if(view!=='days')go('days');else renderDay();scrollTo(0,0)}
  else if(t.dataset.r)go('recipe-'+t.dataset.r);
  else if(t.id==='rback')history.length>1?history.back():go('days');
+ else if(t.dataset.openmeal){cookSel=t.dataset.openmeal;store.set('cookSel',cookSel);go('cook');scrollTo(0,0)}
  else if(t.dataset.meal){cookSel=t.dataset.meal;store.set('cookSel',cookSel);renderCook();scrollTo(0,0)}
  else if(t.id==='mback'){cookSel=null;store.set('cookSel',null);renderCook()}
  else if(t.id==='claim')claim(cookSel);
@@ -847,6 +871,8 @@ document.addEventListener('click',e=>{
  else if(t.dataset.ph)bigPhoto(t.dataset.ph);
  else if(t.id==='padd2')addPerson();
  else if(t.id==='cadd')addCost();
+ else if(t.id==='pyadd')addPay();
+ else if(t.dataset.payfill){const [a,b,x]=t.dataset.payfill.split('|');$('#pyfrom').value=a;$('#pyto').value=b;$('#pyamt').value=x;$('#payFold').open=true;$('#payFold').scrollIntoView({behavior:'smooth',block:'center'})}
  else if(t.dataset.sh){const sh=t.dataset.sh;document.querySelectorAll('#cshare input').forEach(x=>{if(sh==='hh'){if(x.dataset.hh===t.dataset.hh)x.checked=true}else x.checked=sh==='all'||x.dataset.kind===sh})}
  else if(t.dataset.cdel){const id=t.dataset.cdel;if(delAsk!==id){delAsk=id;renderCosts()}else{delAsk=null;API('deleteCost',id).then(st=>{apply(st);renderCosts()}).catch(()=>{})}}
  else if(t.dataset.s!=null){const st=steps[t.dataset.k]||(steps[t.dataset.k]={});st[t.dataset.s]=!st[t.dataset.s];t.classList.toggle('done')}
