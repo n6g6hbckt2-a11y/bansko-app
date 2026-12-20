@@ -47,7 +47,7 @@ body:not([data-view=days]):not([data-view=cook]) .who{display:none}
 .kv>span:first-child{color:var(--mute);font-size:14px;padding-top:2px}.kv b{font-weight:600}.kv small{display:block;color:var(--mute)}
 .more{display:block;width:100%;text-align:left;border:0;background:none;color:var(--acc);font-weight:600;padding:10px 0 0;min-height:44px}
 .todo{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.todo:first-of-type{border-top:0}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .tiles button{border:0;background:var(--card);border-radius:16px;min-height:80px;display:grid;place-items:center;gap:4px;font-size:13px;font-weight:600;padding:10px 4px}
 .tiles svg{width:28px;height:28px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.strip img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
@@ -325,7 +325,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.42';
+const APPV='2026-12-20.43';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -800,8 +800,8 @@ function renderHome(){
   ${cs0.length?`<div class="kv"><span>Shared costs</span><span><b>${eur(tot)}</b><small>${cs0.length} cost${cs0.length===1?'':'s'} added</small></span></div>`:''}
   <button type="button" class="more" data-nav="costs">All costs and who owes what ›</button></div>`;
  // tiles
- const T={"team": "<svg viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"8\" r=\"3\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.2c3.3-.8 6.5 1.4 6.5 5.8\"/></svg>", "diets": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 21c-5-3-8-7-8-11a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 4-3 8-8 11Z\"/><path d=\"M9 11h6\"/></svg>", "days": "<svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg>", "ski": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 20 21 6M8 21l13-10\"/><circle cx=\"15\" cy=\"4\" r=\"1.6\"/></svg>", "cook": "<svg viewBox=\"0 0 24 24\"><path d=\"M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5Z\"/><path d=\"M9 7c0-2 1-3 3-4M13 7c0-1.5.8-2.5 2-3\"/></svg>", "costs": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15 8.5a4 4 0 1 0 0 7M7.5 11h6M7.5 13.5h6\"/></svg>", "photos": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 8h3l2-3h6l2 3h3v11H4Z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>", "shop": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 4h2l2.5 11h11L21 8H6.5\"/><circle cx=\"9\" cy=\"19.5\" r=\"1.5\"/><circle cx=\"17\" cy=\"19.5\" r=\"1.5\"/></svg>"};
- h+=`<div class="tiles">${[['team','Ski team'],['days','Menu'],['ski','Skiing'],['cook','Cook a meal'],['shop','Shopping'],['costs','Costs'],['photos','Photos'],['diets','Diets']].map(([k,l])=>`<button type="button" data-nav="${k}">${T[k]}${l}</button>`).join('')}</div>`;
+ const T={"drinks":"<svg viewBox=\"0 0 24 24\"><path d=\"M7 3h10l-1 7a4 4 0 0 1-8 0L7 3ZM12 14v6M8 21h8\"/></svg>","team": "<svg viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"8\" r=\"3\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.2c3.3-.8 6.5 1.4 6.5 5.8\"/></svg>", "diets": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 21c-5-3-8-7-8-11a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 4-3 8-8 11Z\"/><path d=\"M9 11h6\"/></svg>", "days": "<svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg>", "ski": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 20 21 6M8 21l13-10\"/><circle cx=\"15\" cy=\"4\" r=\"1.6\"/></svg>", "cook": "<svg viewBox=\"0 0 24 24\"><path d=\"M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5Z\"/><path d=\"M9 7c0-2 1-3 3-4M13 7c0-1.5.8-2.5 2-3\"/></svg>", "costs": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15 8.5a4 4 0 1 0 0 7M7.5 11h6M7.5 13.5h6\"/></svg>", "photos": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 8h3l2-3h6l2 3h3v11H4Z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>", "shop": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 4h2l2.5 11h11L21 8H6.5\"/><circle cx=\"9\" cy=\"19.5\" r=\"1.5\"/><circle cx=\"17\" cy=\"19.5\" r=\"1.5\"/></svg>"};
+ h+=`<div class="tiles">${[['team','Ski team'],['days','Menu'],['ski','Skiing'],['cook','Cook a meal'],['shop','Shopping'],['drinks','Drinks'],['costs','Costs'],['photos','Photos'],['diets','Diets']].map(([k,l])=>`<button type="button" data-nav="${k}">${T[k]}${l}</button>`).join('')}</div>`;
  // photos
  if(photos.some(p=>!isTeam(p)))h+=`<div class="card"><h3 style="margin-bottom:8px">Latest photos</h3><div class="strip">${photos.filter(p=>!isTeam(p)).sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,4).map(p=>`<button type="button" data-nav="photos" style="border:0;padding:0;background:none"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(p.fileId)}&sz=w240" alt="${esc(p.caption||'Trip photo')}" loading="lazy"></button>`).join('')}</div></div>`;
  setHTML('#homeBox',h);
@@ -831,6 +831,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.mate){mateTap(t.dataset.mate);return}
  if(t.dataset.out){setOut(t.dataset.out,t.dataset.v==='1',t);return}
  if(t.dataset.p)setProf(t.dataset.p);
+ else if(t.dataset.nav==='drinks'){go('shop');setTimeout(()=>{const d=[...document.querySelectorAll('#shopBox details.sh')].find(x=>x.querySelector('summary b').textContent.trim()==='Drinks');if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}},150)}
  else if(t.dataset.nav){if(t.dataset.nav==='cook'&&view==='cook'){cookSel=null;store.set('cookSel',null)}go(t.dataset.nav)}
  else if(t.dataset.d){dayId=t.dataset.d;store.set('day',dayId);renderDay()}
  else if(t.dataset.go){dayId=t.dataset.go;store.set('day',dayId);if(view!=='days')go('days');else renderDay();scrollTo(0,0)}
