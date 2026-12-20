@@ -251,7 +251,7 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
  <section class="view" id="v-costs">
   <h2>Costs</h2>
   <div class="card" id="payBox"></div>
-  <div class="card" id="fcBox"></div>
+  <details class="fold" id="fcFold"><summary>Forecast: further costs by family</summary><div class="body" id="fcBox"></div></details>
   <details class="fold" id="tripFold"><summary>Forecast: full trip cost</summary><div class="body" id="tripBox"></div></details>
   <div class="card"><h3>Shared costs added in the app</h3><div id="myBal"></div><div id="balBox"></div></div>
   <details class="fold" id="addFold"><summary>Add a cost</summary><div class="body">
@@ -320,7 +320,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.28';
+const APPV='2026-12-20.29';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -645,7 +645,7 @@ function renderShq(){const hh=[...new Set(people.map(p=>p.household).filter(Bool
  $('#shq').innerHTML=`<button type="button" class="chip small" data-sh="all">Everyone</button><button type="button" class="chip small" data-sh="adult">Adults</button><button type="button" class="chip small" data-sh="child">Kids</button>`+hh.map(h=>`<button type="button" class="chip small" data-sh="hh" data-hh="${esc(h)}">${esc(h)}</button>`).join('')+`<button type="button" class="chip small" data-sh="none">Clear</button>`}
 function renderCosts(){
  renderBudget();
- $('#payBox').innerHTML=payHTML();$('#fcBox').innerHTML=fcHTML();$('#tripBox').innerHTML=tripHTML();$('#tripFold').classList.toggle('hide',!D.tripCost);$('#fcBox').classList.toggle('hide',!D.forecast);$('#payBox').classList.toggle('hide',!D.payments);
+ $('#payBox').innerHTML=payHTML();$('#fcBox').innerHTML=fcHTML();$('#tripBox').innerHTML=tripHTML();$('#tripFold').classList.toggle('hide',!D.tripCost);$('#fcFold').classList.toggle('hide',!D.forecast);$('#payBox').classList.toggle('hide',!D.payments);
  people=[...people].sort((a,b)=>(a.order??99)-(b.order??99)||(a.kind>b.kind?1:a.kind<b.kind?-1:0)||a.name.localeCompare(b.name));
  $('#roster').innerHTML=people.length?people.map(p=>`<span class="pchk">${esc(p.name)}<span class="dim">${p.kind==='child'?'child':''}</span></span>`).join('')+`<span class="dim" style="align-self:center">${people.filter(p=>p.kind!=='child').length} adults, ${people.filter(p=>p.kind==='child').length} kids</span>`:'<span class="dim">Nobody added yet.</span>';
  shareBoxes();renderShq();
@@ -727,7 +727,7 @@ function payHTML(){const P=D.payments;if(!P)return'';const cur=v=>P.cur+v.toLoca
  const F=D.forecast,fv=n=>{if(F&&F.final&&F.final[n]!=null)return F.final[n];const r=F&&F.rows.find(x=>x[0]===n);return r?r.slice(1).reduce((a,b)=>a+b,0):0},tf=P.rows.reduce((a,x)=>a+fv(x[0]),0);
  h+=`<div class="pay" style="margin-top:10px"><div class="h">Family</div><div class="h r">Paid</div><div class="h r">Due</div><div class="h r">Further costs</div>`+
   P.rows.map(x=>`<div class="${x[0]===mf?'me':''}">${esc(x[0])}</div><div class="r ${x[0]===mf?'me':''}">${cur(x[1])}</div><div class="r ${x[0]===mf?'me':''}" style="color:${x[2]>0.005?'var(--warn)':'var(--veg)'}">${x[2]>0.005?cur(x[2]):'Paid'}</div><div class="r ${x[0]===mf?'me':''}">${cur(fv(x[0]))}</div>`).join('')+
-  `<div class="tot">Total</div><div class="r tot">${cur(tp)}</div><div class="r tot">${cur(td)}</div><div class="r tot">${cur(tf)}</div></div><p class="dim" style="margin:6px 0 0;font-size:13px">Forecast = further costs still to come: transfers, skiing and food. Breakdown below.</p><p class="dim" style="margin:8px 0 0;font-size:13px">${esc(P.note)}</p>`;
+  `<div class="tot">Total</div><div class="r tot">${cur(tp)}</div><div class="r tot">${cur(td)}</div><div class="r tot">${cur(tf)}</div></div><p class="dim" style="margin:6px 0 0;font-size:13px">Forecast = further costs still to come: transfers, skiing and food. Tap the drop-down below for the breakdown.</p><p class="dim" style="margin:8px 0 0;font-size:13px">${esc(P.note)}</p>`;
  return h}
 
 
@@ -735,7 +735,7 @@ function fcHTML(){const F=D.forecast;if(!F)return'';const cur=v=>F.cur+v.toLocal
  const tot=r=>(F.final&&F.final[r[0]]!=null)?F.final[r[0]]:r.slice(1).reduce((a,b)=>a+b,0),all=F.rows.reduce((a,r)=>a+tot(r),0);
  const colTot=F.cols.map((_,i)=>F.rows.reduce((a,r)=>a+r[i+1],0));
  const mine=F.rows.find(r=>r[0]===mf);
- return `<h3>Forecast further costs</h3>${mine?`<div class="sumtop" style="font-size:24px;margin-top:6px">Your family: about ${cur(tot(mine))}</div>`:''}<p class="dim" style="margin:2px 0 8px">${F.cols.map((cn,i)=>F.status?cn+' ('+F.status[i].replace(/^E/,'e').replace(/^C/,'c')+')':cn).join(', ')}.</p>`+
+ return `${mine?`<div class="sumtop" style="font-size:22px">Your family: about ${cur(tot(mine))}</div>`:''}<p class="dim" style="margin:2px 0 8px">${F.cols.map((cn,i)=>F.status?cn+' ('+F.status[i].replace(/^E/,'e').replace(/^C/,'c')+')':cn).join(', ')}.</p>`+
   F.rows.map(r=>`<div class="fc ${r[0]===mf?'me':''}"><div class="t"><span>${esc(r[0])}</span><span>${cur(tot(r))}</span></div><div class="b">${F.cols.map((cn,i)=>`<span>${esc(cn)}${F.status&&F.status[i]!=='Confirmed'?' <i style="font-size:11px">est.</i>':''}</span><span>${r[i+1]?cur(r[i+1]):'none'}</span>`).join('')}</div></div>`).join('')+
   `<div class="fc"><div class="t"><span>Everyone</span><span>${cur(all)}</span></div><div class="b">${F.cols.map((cn,i)=>`<span>${esc(cn)}</span><span>${cur(colTot[i])}</span>`).join('')}</div></div><p class="dim" style="margin:8px 0 0;font-size:13px">${esc(F.note)}</p>`}
 
