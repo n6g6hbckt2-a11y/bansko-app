@@ -304,6 +304,10 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
+const APPV='2026-12-20.3';
+// Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
+async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
+checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 const EXEC='https://script.google.com/macros/s/AKfycbz4Upwfljdg8Mfyd-7UiOe98UZcTb9RexNG9Dj4VgmIeGGNqNj2dbQ7OD48_fwDCQFO/exec';
 async function API(fn,...args){
  let r;
@@ -725,7 +729,7 @@ function start(d){
  const hit=D.days.find(x=>x.date===td);
  dayId=hit?hit.id:store.get('day','week');
  if(dayId!=='week'&&!D.days.some(x=>x.id===dayId))dayId='week';
- $('#upd').textContent=`Menu, shopping and ski plan copied from Phil's sheets on ${D.updated}.`;
+ $('#upd').innerHTML=`Plan updated ${esc(D.updated)} · app version ${APPV} <button type="button" class="chip small" onclick="location.replace('./?v='+Date.now())">Refresh</button>`;
  setProf(prof);route();
 }
 (async()=>{
@@ -738,7 +742,7 @@ function start(d){
   apply(j.state);
   if(!cached||JSON.stringify(cached)!==JSON.stringify(j.plan))start(j.plan);else render();
  }catch(e){
-  if(!cached){location.replace('launcher.html');return}
+  if(!cached){const b=$('#boot');if(b)b.innerHTML='Couldn\u2019t load the plan. Check your signal.<br><button type="button" class="btn" onclick="location.reload()">Try again</button>';return}
   db=false;render();
  }
  setInterval(async()=>{if(document.hidden||!D)return;try{const st=await API('getState');store.set('state',st);const busy=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);apply(st);if(!busy&&!document.querySelector('.big-ph'))render()}catch(e){}},30000);
