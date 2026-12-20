@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.56';
+const APPV='2026-12-20.57';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -382,8 +382,8 @@ function derive(P){const X=JSON.parse(JSON.stringify(P));if(!X.courses)return X;
    let si=X.sections.findIndex(x=>x.startsWith(d.label+' dinner'));
    if(si<0){X.sections.push(d.label+' dinner');si=X.sections.length-1}
    if(c==='main'||!d.main||d.eatOut)X.sections[si]=d.label+' dinner: '+(c==='main'?p.title.toLowerCase():X.sections[si].split(': ')[1]||p.title.toLowerCase());
-   if(d.eatOut){d.main=d.starter=d.dessert='';d.veg='';d.notes='';d.recipes=[];X.shop=X.shop.filter(r=>r[0]!==si)}
-   d[c]=p.text;if(c==='main'){d.veg=p.veg||'';d.notes=p.notes||''}
+   if(d.eatOut){d.main=d.starter=d.dessert='';d.veg=d.sVeg=d.dVeg='';d.notes='';d.recipes=[];X.shop=X.shop.filter(r=>r[0]!==si)}
+   d[c]=p.text;if(c==='main'){d.veg=p.veg||'';d.notes=p.notes||''}else d[c==='starter'?'sVeg':'dVeg']=p.veg||'';
    if(!d.nibbles)d.nibbles='As Monday';
    d.eatOut=false;
    d.recipes=[...(d.recipes||[]).filter(r=>rcrs(X,r)!==c),...p.recipes].sort((a,b)=>ORD[rcrs(X,a)]-ORD[rcrs(X,b)]);
@@ -430,7 +430,7 @@ const mineId=()=>Object.keys(claims).find(k=>me&&claims[k].name===me);
 
 function mealRow(label,main,veg,extra=''){
  if(!main)return'';
- const a=prof==='veg'&&veg?`<div class="big">${esc(veg)}</div><div class="dim">Everyone else: ${esc(main)}</div>`
+ const a=prof==='veg'&&veg&&!/^same/i.test(veg)?`<div class="big">${esc(veg)}</div><div class="dim">Everyone else: ${esc(main)}</div>`
   :`<div class="big">${esc(main)}</div>${veg?`<div class="v"><b>Veggie:</b> ${esc(veg)}</div>`:''}`;
  return `<div class="meal"><dt>${label}</dt><dd>${a}${extra}</dd></div>`}
 const leadLine=(id,sheet)=>{const n=leadOf(id,sheet);return n?`<div class="lead">Cook: <b>${esc(n)}</b></div>`:(prof==='cook'?`<div class="lead">Cook: nobody yet</div>`:'')};
@@ -459,9 +459,9 @@ function renderDay(){
  else if(d.main){
   h+=`<div class="sec">Evening</div><dl style="margin:0">`;
   h+=mealRow('Nibbles',d.nibbles==='As Monday'?D.days.find(x=>x.id==='mon').nibbles:d.nibbles,'');
-  h+=mealRow('Starter',d.starter,'');
+  h+=mealRow('Starter',d.starter,d.sVeg||'');
   h+=mealRow('Main',d.main,d.veg,leadLine(d.id+'-d',d.dLead));
-  h+=mealRow('Dessert',d.dessert,'');
+  h+=mealRow('Dessert',d.dessert,d.dVeg||'');
   h+=`</dl>`+outToggle(d);
  }else h+=`<div class="sec">Evening</div><p class="empty" style="margin:4px 0">${d.id==='sun'?'No dinner needed: everyone is home.':'No dinner planned yet.'}</p>`;
  h+=`</div>`;
@@ -557,10 +557,11 @@ function renderCook(){
     h+=`<details class="fold" id="mf-R${c}"${mfOpen.has('mf-R'+c)?' open':''}><summary><span>${CPL[c]} <span class="dim" style="font-weight:400">(${R.length})</span></span></summary><div class="body"><div class="list">`+(R.length?R.map(k=>{const r=RAW.courses[k];return `<button type="button" class="item" data-meal="res:${k}"><span><b>${esc(r.title)}</b><small>${r.by?'Prepared by '+esc(r.by):'From the original menu'}</small></span><span class="tag">Reserve</span></button>`}).join(''):`<p class="empty">No ${CPL[c].toLowerCase()} in reserve.</p>`)+`</div></div></details>`}
    h+=`</div></details>`;
    const rq=sugs.filter(x=>x.meal==='reserve').sort((a,b)=>(b.at||'').localeCompare(a.at||''));
-   h+=`<details class="fold" id="mf-P"${mfOpen.has('mf-P')?' open':''}><summary>Prepare a meal with Claude</summary><div class="body"><p class="dim" style="margin:0">Pick a dish we already have, or describe your own. Claude writes the recipe for 15, the eBag shopping and a nut-free veggie version. It goes into the reserve with your name on it.</p>
+   h+=`<details class="fold" id="mf-P"${mfOpen.has('mf-P')?' open':''}><summary>Prepare a meal with Claude</summary><div class="body"><p class="dim" style="margin:0">Pick a dish we already have, or describe your own. Every dish comes with a vegetarian version, so say what it is or leave it to Claude. Claude writes the recipe for 15, the eBag shopping for both versions and keeps it all nut-free. It goes into the reserve with your name on it, and the veggie version swaps in and out with it.</p>
     ${me?'':nameBox()}<label class="f" for="rcourse">Which course?</label><select id="rcourse"><option value="starter">Starter</option><option value="main" selected>Main</option><option value="dessert">Dessert</option><option value="breakfast">Breakfast</option><option value="lunch">Packed lunch</option></select>
     <label class="f" for="rpick">Pick a dish we already have</label><select id="rpick">${pickOpts('main')}</select>
     <label class="f" for="rtext">Or describe your own (and any notes)</label><textarea id="rtext" placeholder="Thai green curry with rice"></textarea>
+    <label class="f" for="rveg">Vegetarian version to go with it</label><input id="rveg" placeholder="e.g. tofu and veg green curry (leave blank and Claude suggests one)">
     <button type="button" class="btn" id="rsend">Send to Claude</button><div class="msg" id="rmsg2"></div>
     ${rq.length?`<div class="sec">Asked so far</div>${rq.map(x=>`<div class="sug"><div><b>${esc(x.name||'Someone')}</b> · <span class="dim">${esc(when(x.at))}</span> <span class="status ${x.status==='done'?'ok':''}">${esc(x.status==='done'?'in reserve':x.status||'new')}</span></div><div>${esc((x.type||'').replace('Prepare a ','').replace('new meal','')?x.type.replace('Prepare a ','')+': ':'')}${esc(x.text)}</div>${x.reply?`<div class="reply" style="white-space:pre-line"><b>Reply:</b> ${esc(x.reply)}</div>`:''}</div>`).join('')}`:''}</div></details>`}
  $('#cookBox').innerHTML=h;
@@ -580,7 +581,7 @@ function renderReserve(k){const r=RAW.courses[k],c=r.course,on=D.days.find(d=>ac
 async function sendRes(){const c=$('#rcourse').value,pk=$('#rpick').value,t=$('#rtext').value.trim(),m=$('#rmsg2');if(!me){picker();return}
  if(!pk&&!t){m.textContent='Pick a dish or describe your own.';m.className='msg err';return}
  const b=$('#rsend');b.disabled=true;
- try{apply(await API('addSuggestion',{meal:'reserve',type:'Prepare a '+c,text:(pk?pk+(t?'. '+t:''):t).slice(0,2000),link:'',name:me}));renderCook();const m2=$('#rmsg2');if(m2){m2.textContent='Sent. Claude will add it to the reserve.';m2.className='msg'}}
+ try{apply(await API('addSuggestion',{meal:'reserve',type:'Prepare a '+c,text:((pk?pk+(t?'. '+t:''):t)+'\nVeggie version: '+($('#rveg').value.trim()||'Claude to suggest')).slice(0,2000),link:'',name:me}));renderCook();const m2=$('#rmsg2');if(m2){m2.textContent='Sent. Claude will add it to the reserve.';m2.className='msg'}}
  catch(e){m.textContent=errMsg(e);m.className='msg err';b.disabled=false}}
 function renderMeal(m){
  const sheet=sheetLead(m),c=claims[m.id],n=leadOf(m.id,sheet);
@@ -593,7 +594,7 @@ function renderMeal(m){
  if(m.kind==='Dinner'){const d=m.day;
   if(RAW.courses)h+=swapCard(d);
   if(outOf(d)||d.eatOut){h+=`<div class="card"><p style="margin:0 0 4px"><b>${outOf(d)?'Eating out tonight':'Cooking in, dish not picked yet'}</b></p>${outOf(d)?'<p class="dim" style="margin:0 0 4px;font-size:14px">The organiser picks the place, books a table for 15 (say there are nut allergies) and tells everyone the time.</p>':'<p class="dim" style="margin:0;font-size:14px">Pick or suggest a dish below and Claude adds the recipe and shopping list.</p>'}${outToggle(d)}</div>`}else{
-  h+=`<div class="card"><dl style="margin:0">${mealRow('Nibbles',d.nibbles==='As Monday'?D.days.find(x=>x.id==='mon').nibbles:d.nibbles,'')}${mealRow('Starter',d.starter,'')}${mealRow('Main',d.main,d.veg)}${mealRow('Dessert',d.dessert,'')}</dl>${noteHTML(d.notes,true)}</div>`;
+  h+=`<div class="card"><dl style="margin:0">${mealRow('Nibbles',d.nibbles==='As Monday'?D.days.find(x=>x.id==='mon').nibbles:d.nibbles,'')}${mealRow('Starter',d.starter,d.sVeg||'')}${mealRow('Main',d.main,d.veg)}${mealRow('Dessert',d.dessert,d.dVeg||'')}</dl>${noteHTML(d.notes,true)}</div>`;
   h+=`<div class="sec">Recipes (tap to open)</div>`+d.recipes.filter(k=>D.recipes[k]).map(recipeFold).join('');}
  }else if(m.kind==='Packed lunch'){
   const L=m.day.lunchX||D.lunch;if(RAW.courses)h+=swapCard(m.day,['lunch']);
