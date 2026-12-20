@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="Piste Artists">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e2a47">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" href="icon-192.png?v=2">
 <link rel="manifest" href="manifest.json">
 <title>Piste Artists</title>
 <meta name="description" content="A phone app for a group ski week in a self-catered chalet: each day's breakfast and dinner menu, ski lesson and bus times, booking status, and a shared cost tracker that splits expenses between people like Splitwise. Cooks pick the meal they lead and see its recipe and shopping list with supermarket links, suggest changes, and everyone can share photos. Mobile layout with a dark blue mountain header and a bottom tab bar.">
@@ -206,7 +206,7 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
   <path d="M0 70 L0 58 L60 50 L110 60 L170 44 L230 58 L300 48 L350 56 L400 52 L400 70Z" fill="var(--bg)"/>
  </svg>
  <div class="in">
-  <h1 class="brand"><img src="icon-180.png" alt="" width="44" height="44">Piste Artists</h1>
+  <h1 class="brand"><img src="icon-180.png?v=2" alt="" width="44" height="44">Piste Artists</h1>
   <div class="who" id="who" role="group" aria-label="Show it for"><span style="align-self:center;color:#b9cde0;font-size:14px;white-space:nowrap;flex-shrink:0">Show for:</span>
    <button type="button" data-p="all">Everyone</button>
    <button type="button" data-p="veg">Veggie</button>
@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.44';
+const APPV='2026-12-20.45';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
