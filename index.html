@@ -316,7 +316,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.12';
+const APPV='2026-12-20.13';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -374,7 +374,7 @@ function renderDay(){
  const d=D.days.find(x=>x.id===dayId);
  const late=d.id==='mon'?'First ski day. The 3 late arrivals get in today.':d.id==='sun'?'Going home':'Ski day';
  let h=`<div class="dayhead"><h2>${esc(d.label)} Feb</h2><span>${late}</span></div><div class="card"><div class="sec">Morning</div><dl style="margin:0">`;
- h+=mealRow('Breakfast',d.breakfast,d.bVeg,leadLine(d.id+'-b',d.bLead));
+ h+=mealRow('Breakfast'+(D.breakfastCount?` <span class="dim" style="font-weight:400">for ${D.breakfastCount[d.id]}</span>`:''),d.breakfast,d.bVeg,leadLine(d.id+'-b',d.bLead));
  if(d.lunch||d.id==='mon')h+=mealRow('On the slopes',D.lunch.text,D.lunch.veg);
  h+=`</dl>`;
  if(d.id!=='sun'){h+=`<div class="sec">Skiing <span class="status">plan, not booked</span></div>`+D.ski.day.map(([t,x])=>`<div class="tline"><span>${esc(t)}</span><span>${esc(x)}</span></div>`).join('')+((D.ski.adultDays||[]).includes(d.id)?`<div class="tline"><span>9:00 to 11:00</span><span>Adults\u2019 lesson (same start as the kids)</span></div>`:'')}
@@ -453,7 +453,7 @@ function renderCook(){
 function renderMeal(m){
  const sheet=m.kind==='Dinner'?m.day.dLead:m.day.bLead,c=claims[m.id],n=leadOf(m.id,sheet);
  const isMine=c&&me&&c.name===me;
- let h=`<button type="button" class="back" id="mback">‹ All meals</button><div class="card"><div class="dim">${esc(m.day.label)} ${m.kind.toLowerCase()}</div><h3 style="font-size:22px;margin:2px 0 6px">${esc(m.title)}</h3>
+ let h=`<button type="button" class="back" id="mback">‹ All meals</button><div class="card"><div class="dim">${esc(m.day.label)} ${m.kind.toLowerCase()}${m.kind==='Breakfast'&&D.breakfastCount?' for '+D.breakfastCount[m.day.id]:''}</div><h3 style="font-size:22px;margin:2px 0 6px">${esc(m.title)}</h3>
   <div class="lead">${n?`Cook: <b>${esc(n)}</b>`:'Nobody is leading this yet.'}</div>`;
  if(isMine)h+=`<button type="button" class="btn ghost" id="unclaim">I can't do this one any more</button>`;
  else if(!c)h+=`${me?'':nameBox()}<button type="button" class="btn" id="claim" ${live?'':'disabled'}>I'll lead this meal</button>${live?'':`<p class="msg err">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting…'}</p>`}`;
@@ -488,8 +488,8 @@ async function claim(m){
 }
 async function unclaim(m){try{apply(await API('unclaim',m,me));render()}catch(e){$('#cmsg').textContent=errMsg(e);$('#cmsg').className='msg err'}}
 
-function optPicker(){const O=D.options;if(!O)return'';
- return `<label class="f" for="sopt">Pick from our meal options</label><select id="sopt"><option value="">Choose a dish…</option>${O.map(([g,rows],gi)=>`<optgroup label="${esc(g)}">${rows.map((r,i)=>`<option value="${gi}.${i}">${esc(r[0])}${r[4]?' (on '+esc(r[4])+')':''}</option>`).join('')}</optgroup>`).join('')}</select><div class="dim" id="soptInfo" style="font-size:14px;margin-top:4px"></div>`}
+function optPicker(){const O=D.options;if(!O)return'';const bk=/-b$/.test(cookSel||'');
+ return `<label class="f" for="sopt">Pick from our ${bk?'breakfast':'meal'} options</label><select id="sopt"><option value="">Choose a dish…</option>${O.map(([g,rows],gi)=>(g==='Breakfasts')!==bk?'':`<optgroup label="${esc(g)}">${rows.map((r,i)=>`<option value="${gi}.${i}">${esc(r[0])}${r[4]?' (on '+esc(r[4])+')':''}</option>`).join('')}</optgroup>`).join('')}</select><div class="dim" id="soptInfo" style="font-size:14px;margin-top:4px"></div>`}
 function optChosen(v){const info=$('#soptInfo');if(!v){info.textContent='';return}const [gi,i]=v.split('.').map(Number);const [g,rows]=D.options[gi],r=rows[i];
  info.innerHTML=`${esc(g)} · ${esc(r[2])} · ${esc(r[3])}${r[4]?' · already on '+esc(r[4]):''}<br>Veggie: ${esc(r[1])}${r[5]?` · <a href="${esc(r[5])}" target="_blank" rel="noopener">eBag recipe</a>`:''}`;
  $('#stype').value='Swap a dish';$('#stext').value=`Swap to: ${r[0]}`;if(r[5])$('#slink').value=r[5]}
@@ -729,7 +729,7 @@ function renderHome(){
  const bl=leadOf(d.id+'-b',d.bLead),dl=leadOf(d.id+'-d',d.dLead);
  const ski=d.id==='sun'?'Going home':`Bus from 8:00 · kids' lessons 9 to 11 and 2 to 4`+((D.ski.adultDays||[]).includes(d.id)?` · adults' lesson 9 to 11`:'');
  h+=`<div class="card"><h3>${today?'Today':'First day, '+esc(d.label)}</h3>
-  <div class="kv"><span>Breakfast</span><span><b>${esc(veg&&d.bVeg?d.bVeg:d.breakfast)}</b><small>${bl?'Cook: '+esc(bl):'Nobody cooking yet'}</small></span></div>
+  <div class="kv"><span>Breakfast</span><span><b>${esc(veg&&d.bVeg?d.bVeg:d.breakfast)}</b><small>${D.breakfastCount?'For '+D.breakfastCount[d.id]+' · ':''}${bl?'Cook: '+esc(bl):'Nobody cooking yet'}</small></span></div>
   ${d.main?`<div class="kv"><span>Dinner</span><span><b>${esc((veg&&d.veg?d.veg:d.main).split('. ')[0])}</b><small>${dl?'Cook: '+esc(dl):'Nobody cooking yet'}</small></span></div>`:''}
   <div class="kv"><span>Skiing</span><span><b>${esc(ski)}</b><small>${D.ski.items.some(i=>/^booked/i.test(i.status))?'':'Times are provisional until booked'}</small></span></div>
   <button type="button" class="more" data-go="${d.id}">See the full day ›</button></div>`;
