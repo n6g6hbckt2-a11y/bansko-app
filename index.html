@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Bansko">
+<meta name="apple-mobile-web-app-title" content="Piste Artists">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e2a47">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<title>Bansko ski week</title>
+<title>Piste Artists</title>
 <meta name="description" content="A phone app for a group ski week in a self-catered chalet: each day's breakfast and dinner menu, ski lesson and bus times, booking status, and a shared cost tracker that splits expenses between people like Splitwise. Cooks pick the meal they lead and see its recipe and shopping list with supermarket links, suggest changes, and everyone can share photos. Mobile layout with a dark blue mountain header and a bottom tab bar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -316,7 +316,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.10';
+const APPV='2026-12-20.11';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
