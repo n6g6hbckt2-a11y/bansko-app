@@ -324,9 +324,9 @@ const ebag=t=>'https://www.ebag.bg/en/search/?products%5Bquery%5D='+encodeURICom
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
 
-let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
+let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.52';
+const APPV='2026-12-20.53';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -351,7 +351,7 @@ async function API(fn,...args){
  if(fn==='getState')r=await fetch(EXEC+'?api=state',{cache:'no-store'});
  else r=await fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})});
  const j=await r.json();if(!j.ok)throw new Error(j.error||'Something went wrong');if(fn!=='getState')store.set('state',j.data);return fn==='getState'?j.state:j.data}
-function apply(st){if(!st)return;claims={};(st.claims||[]).forEach(c=>claims[c.meal]=c);sugs=st.suggestions||[];people=st.people||[];costs=st.costs||[];photos=st.photos||[];live=true;db=true;assets=true;if(typeof syncMe==='function')syncMe()}
+function apply(st){if(!st)return;claims={};(st.claims||[]).forEach(c=>claims[c.meal]=c);sugs=st.suggestions||[];people=st.people||[];costs=st.costs||[];photos=st.photos||[];live=true;db=true;assets=true;if(RAW)D=derive(RAW);if(typeof syncMe==='function')syncMe()}
 const errMsg=e=>(e&&e.message)?e.message.replace(/^Exception: /,''):'Couldn\u2019t save. Check your signal and try again.';
 let claims={},sugs=[],photos=[],people=[],costs=[],live=false,delAsk=null;
 
@@ -366,6 +366,37 @@ const noteHTML=(txt,all)=>notes(txt).filter(([k])=>all||SHOW[prof].includes(k)).
 // meals people can lead
 
 // Eating out: the plan sets default nights; anyone can switch a night, stored as a Claims row 'out:<day>' = yes/no.
+const crs=c=>/^starter/i.test(c)?'starter':/^(dessert|cheese)/i.test(c)?'dessert':'main';
+const ORD={starter:0,main:1,dessert:2};
+const rcrs=(P,k)=>{const w=((P.recipes[k]||{}).day||'').split(' ').pop().toLowerCase();return w==='starter'?'starter':w==='dessert'?'dessert':'main'};
+const useOf=id=>{const c=claims['use:'+id];return c&&RAW&&RAW.meals&&RAW.meals[c.name]?c.name:null};
+// The plan's dinners can be swapped for meals in reserve: a Claims row 'use:<day>' names the meal.
+function derive(P){const X=JSON.parse(JSON.stringify(P));if(!X.meals)return X;
+ for(const d of X.days){const k=useOf(d.id);if(!k||k===d.meal)continue;if(claims['out:'+d.id]&&claims['out:'+d.id].name==='yes')continue;
+  const p=X.meals[k];let si=X.sections.findIndex(x=>x.startsWith(d.label+' dinner'));
+  if(si<0){X.sections.push(d.label+' dinner: '+p.section);si=X.sections.length-1}else X.sections[si]=d.label+' dinner: '+p.section;
+  const has={starter:!!p.starter,main:!!p.main,dessert:!!p.dessert};
+  for(const c of ['starter','main','dessert'])if(has[c])d[c]=p[c];
+  if(has.main){d.veg=p.veg||'';d.notes=p.notes||''}
+  if(!d.nibbles)d.nibbles='As Monday';
+  d.eatOut=false;d.swapped=k;
+  d.recipes=[...(d.recipes||[]).filter(r=>!has[rcrs(X,r)]),...p.recipes].sort((a,b)=>ORD[rcrs(X,a)]-ORD[rcrs(X,b)]);
+  X.shop=X.shop.filter(r=>!(r[0]===si&&has[crs(r[1])])).concat(p.shop.map(r=>[si,...r]));}
+ X.shop.sort((a,b)=>a[0]-b[0]);return X}
+const activeKey=d=>outOf(d)?null:(useOf(d.id)||d.meal||null);
+const reserveKeys=()=>{if(!RAW||!RAW.meals)return[];const act=new Set(D.days.map(activeKey).filter(Boolean));return Object.keys(RAW.meals).filter(k=>!act.has(k))};
+const dinnerDays=()=>D.days.filter(d=>d.id!=='sun');
+async function useMeal(dayId,key,btn){if(!me){picker();return}if(btn){btn.disabled=true;btn.textContent='Saving…'}
+ const d=RAW.days.find(x=>x.id===dayId);
+ try{const u=claims['use:'+dayId];if(u)apply(await API('unclaim','use:'+dayId,u.name));
+  if(key&&key!==d.meal)apply(await API('claim','use:'+dayId,key));
+  const o=claims['out:'+dayId];if(key&&(o?o.name==='yes':d.eatOut)){if(o)apply(await API('unclaim','out:'+dayId,o.name));apply(await API('claim','out:'+dayId,'no'))}
+  if(!key&&d.eatOut&&claims['out:'+dayId]&&claims['out:'+dayId].name==='no')apply(await API('unclaim','out:'+dayId,'no'));
+  render()}catch(e){if(btn){btn.disabled=false;btn.textContent=errMsg(e)}}}
+function swapCard(d){const R=reserveKeys(),k=activeKey(d),orig=d.meal&&RAW.meals[d.meal];
+ return `<div class="card"><h3>Swap this dinner</h3><p class="dim" style="margin:2px 0 6px">Pick a meal from the reserve to cook ${esc(d.label)} instead. ${k?'Tonight\u2019s meal goes back into the reserve with its recipes and shopping, so nothing is lost.':''} The shopping list updates straight away.</p>
+ ${R.length?`<select id="swapSel" aria-label="Meal from the reserve">${R.map(x=>`<option value="${x}">${esc(RAW.meals[x].title)}${RAW.meals[x].by?' (by '+esc(RAW.meals[x].by)+')':''}</option>`).join('')}</select><button type="button" class="btn" data-swap="${d.id}">Swap it in</button>`:'<p class="dim">No meals in reserve right now.</p>'}
+ ${!useOf(d.id)?'':!orig?`<button type="button" class="btn ghost" data-unswap="${d.id}">Take it off this night${RAW.days.find(x=>x.id===d.id).eatOut?' (back to eating out)':''}</button>`:R.includes(d.meal)?`<button type="button" class="btn ghost" data-unswap="${d.id}">Put back ${esc(orig.title)}</button>`:''}</div>`}
 const outOf=d=>{const c=claims['out:'+d.id];return c?c.name==='yes':!!d.eatOut};
 const dinnerTitle=d=>outOf(d)?'Eating out':d.eatOut?'Dinner not planned yet':(d.main||'').split('. ')[0].split(', made')[0];
 async function setOut(dayId,val,btn){const c=claims['out:'+dayId];if(btn){btn.disabled=true;btn.textContent='Saving…'}
@@ -493,17 +524,40 @@ function syncMe(){if(myId){const p=people.find(x=>x.id===myId);if(p&&p.name!==me
  if(!me&&!store.get('asked',false)&&people.length)picker()}
 function renderCook(){
  const M=meals(),mine=mineId();
+ if(cookSel&&cookSel.startsWith('res:')&&RAW.meals&&RAW.meals[cookSel.slice(4)]){renderReserve(cookSel.slice(4));return}
  const sel=cookSel&&M.find(m=>m.id===cookSel);
  if(sel){renderMeal(sel);return}
- let h=`<h2 class="lt">Meals</h2><div style="display:flex;gap:8px;margin:0 0 12px"><button type="button" class="btn" data-nav="shop" style="flex:1;margin:0">🛒 Shopping list</button><button type="button" class="btn ghost" data-nav="drinks" style="flex:1;margin:0">🍷 Drinks</button></div><div class="card"><p style="margin:0 0 4px">Pick the meal you're leading. You'll get its recipe and shopping list, and you can suggest changes for Phil and Claude to look into. Open a dinner to switch it to eating out.</p>${me?'':nameBox()}
+ let h=`<h2 class="lt">Meals</h2><div style="display:flex;gap:8px;margin:0 0 12px"><button type="button" class="btn" data-nav="shop" style="flex:1;margin:0">🛒 Shopping list</button><button type="button" class="btn ghost" data-nav="drinks" style="flex:1;margin:0">🍷 Drinks</button></div><div class="card"><p style="margin:0 0 4px">Pick the meal you're leading to see its recipes and shopping list. Want to cook something different? Prepare it with Claude below: it waits in the reserve until someone swaps it onto a night, and the meal it replaces is kept in the reserve too.</p>${me?'':nameBox()}
   ${live?'':`<p class="msg err" id="offline">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting so picks can be shared…'}</p>`}</div>`;
  for(const kind of['Dinner','Breakfast','Packed lunch']){
   h+=`<div class="sec">${kind==='Packed lunch'?'Packed lunches (made at the chalet each ski morning)':kind+'s'}</div><div class="list">`;
   h+=M.filter(m=>m.kind===kind).map(m=>{const n=leadOf(m.id,sheetLead(m));const isMine=m.id===mine;
    return `<button type="button" class="item" data-meal="${m.id}"><span><b>${esc(m.day.label)}: ${esc(m.title)}</b><small>${m.out?(n?'Organiser: '+esc(n):'Eating out · nobody organising yet'):n?'Cook: '+esc(n):'Nobody leading yet'}</small></span>${m.out?`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':'Eating out'}</span>`:`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':n?'Taken':'Free'}</span>`}</button>`}).join('');
-  h+=`</div>`}
+  h+=`</div>`;
+  if(kind==='Dinner'&&RAW.meals){const R=reserveKeys();
+   h+=`<div class="sec">Meals in reserve</div><p class="dim" style="margin:0 0 6px;font-size:14px">Ready-to-go dinners with recipes and shopping, not on any night yet. Open one to put it on a night; whatever it replaces goes into the reserve, so nothing is lost.</p><div class="list">`+
+    (R.length?R.map(k=>{const r=RAW.meals[k];return `<button type="button" class="item" data-meal="res:${k}"><span><b>${esc(r.title)}</b><small>${r.by?'Prepared by '+esc(r.by):'In reserve'} · ${[r.starter&&'starter',r.main&&'main',r.dessert&&'dessert'].filter(Boolean).join(', ')}</small></span><span class="tag">Reserve</span></button>`}).join(''):'<p class="empty">None yet.</p>')+`</div>`;
+   const rq=sugs.filter(x=>x.meal==='reserve').sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+   h+=`<div class="card"><h3>Prepare a new meal with Claude</h3><p class="dim" style="margin:2px 0 0">Fancy cooking something? Say what, and Claude writes the recipe for 15, the eBag shopping list and a nut-free veggie version. It goes into the reserve with your name on it, and nothing is bought until someone puts it on a night.</p>
+    ${me?'':nameBox()}<label class="f" for="rtext">Your meal</label><textarea id="rtext" placeholder="Thai green curry with rice, mango sorbet for pudding"></textarea>
+    <button type="button" class="btn" id="rsend">Send to Claude</button><div class="msg" id="rmsg2"></div>
+    ${rq.length?`<div class="sec">Asked so far</div>${rq.map(x=>`<div class="sug"><div><b>${esc(x.name||'Someone')}</b> · <span class="dim">${esc(when(x.at))}</span> <span class="status ${x.status==='done'?'ok':''}">${esc(x.status==='done'?'in reserve':x.status||'new')}</span></div><div>${esc(x.text)}</div>${x.reply?`<div class="reply" style="white-space:pre-line"><b>Reply:</b> ${esc(x.reply)}</div>`:''}</div>`).join('')}`:''}</div>`}}
  $('#cookBox').innerHTML=h;
 }
+function renderReserve(k){const r=RAW.meals[k],on=D.days.find(d=>activeKey(d)===k);
+ let h=`<button type="button" class="back" id="mback">‹ All meals</button><div class="card"><div class="dim">${on?'On '+esc(on.label):'Meal in reserve'}</div><h3 style="font-size:22px;margin:2px 0 6px">${esc(r.title)}</h3><div class="lead">${r.by?'Prepared by <b>'+esc(r.by)+'</b>':'From the original menu'}</div>
+  <dl style="margin:8px 0 0">${mealRow('Starter',r.starter,'')}${mealRow('Main',r.main,r.veg)}${mealRow('Dessert',r.dessert,'')}</dl>${r.notes?noteHTML(r.notes,true):''}</div>`;
+ if(!on)h+=`<div class="card"><h3>Put it on a night</h3><p class="dim" style="margin:2px 0 6px">It replaces that night's ${r.starter&&r.dessert?'dinner':[r.starter&&'starter',r.main&&'main',r.dessert&&'dessert'].filter(Boolean).join(' and ')}, which goes into the reserve. The shopping list updates straight away.</p>
+  <select id="useDay" aria-label="Night">${dinnerDays().map(d=>`<option value="${d.id}">${esc(d.label)}: ${esc(outOf(d)?'eating out':dinnerTitle(d))}</option>`).join('')}</select><button type="button" class="btn" data-usemeal="${k}">Put it on this night</button><div class="msg" id="umsg"></div></div>`;
+ h+=`<div class="sec">Recipes (tap to open)</div>`+r.recipes.filter(x=>RAW.recipes[x]).map(recipeFold).join('');
+ const sum=r.shop.reduce((a,x)=>a+x[3],0);
+ h+=`<div class="card"><h3>Shopping for this meal</h3><p class="dim" style="margin:2px 0 4px">${on?'On the shopping list.':'Not on the shopping list until it\u2019s put on a night.'} ${eur(sum)}</p><div class="items" style="padding:0">${r.shop.map(x=>shopRow([0,...x],-1)).join('')}</div></div>`;
+ $('#cookBox').innerHTML=h}
+async function sendRes(){const t=$('#rtext').value.trim(),m=$('#rmsg2');if(!me){picker();return}
+ if(!t){m.textContent='Say what you\u2019d like to cook.';m.className='msg err';return}
+ const b=$('#rsend');b.disabled=true;
+ try{apply(await API('addSuggestion',{meal:'reserve',type:'Prepare a new meal',text:t.slice(0,2000),link:'',name:me}));renderCook();const m2=$('#rmsg2');if(m2){m2.textContent='Sent. Claude will add it to the reserve.';m2.className='msg'}}
+ catch(e){m.textContent=errMsg(e);m.className='msg err';b.disabled=false}}
 function renderMeal(m){
  const sheet=sheetLead(m),c=claims[m.id],n=leadOf(m.id,sheet);
  const isMine=c&&me&&c.name===me;
@@ -513,6 +567,7 @@ function renderMeal(m){
  else if(!c)h+=`${me?'':nameBox()}<button type="button" class="btn" id="claim" ${live?'':'disabled'}>${m.out?"I'll organise this meal out":"I'll lead this meal"}</button>${live?'':`<p class="msg err">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting…'}</p>`}`;
  h+=`${m.kind==='Dinner'&&!(outOf(m.day)||m.day.eatOut)?outToggle(m.day):''}<div class="msg" id="cmsg"></div></div>`;
  if(m.kind==='Dinner'){const d=m.day;
+  if(RAW.meals)h+=swapCard(d);
   if(outOf(d)||d.eatOut){h+=`<div class="card"><p style="margin:0 0 4px"><b>${outOf(d)?'Eating out tonight':'Cooking in, dish not picked yet'}</b></p>${outOf(d)?'<p class="dim" style="margin:0 0 4px;font-size:14px">The organiser picks the place, books a table for 15 (say there are nut allergies) and tells everyone the time.</p>':'<p class="dim" style="margin:0;font-size:14px">Pick or suggest a dish below and Claude adds the recipe and shopping list.</p>'}${outToggle(d)}</div>`}else{
   h+=`<div class="card"><dl style="margin:0">${mealRow('Nibbles',d.nibbles==='As Monday'?D.days.find(x=>x.id==='mon').nibbles:d.nibbles,'')}${mealRow('Starter',d.starter,'')}${mealRow('Main',d.main,d.veg)}${mealRow('Dessert',d.dessert,'')}</dl>${noteHTML(d.notes,true)}</div>`;
   h+=`<div class="sec">Recipes (tap to open)</div>`+d.recipes.filter(k=>D.recipes[k]).map(recipeFold).join('');}
@@ -521,7 +576,6 @@ function renderMeal(m){
  }else{
   h+=`<div class="card">${mealRow('Breakfast',m.day.breakfast,m.day.bVeg)}${notes(m.day.notes).filter(([k,t])=>/breakfast|wrap|toastie|omelette|roll|tortilla/i.test(t)).map(([k,t])=>`<div class="note ${k}"><b>${LABEL[k]}</b>${esc(t)}</div>`).join('')}</div>`;
   h+=(m.day.bRecipes||[]).filter(k=>D.recipes[k]).map(recipeFold).join('');
-  if(m.day.id==='wed')h+=recipeHTML('pancakes');
  }
  if(m.sec>=0){const rows=D.shop.map((r,i)=>[r,i]).filter(([r])=>r[0]===m.sec);
   const sum=rows.reduce((a,[r])=>a+r[4],0);
@@ -871,6 +925,10 @@ document.addEventListener('click',e=>{
  else if(t.id==='padd2')addPerson();
  else if(t.id==='cadd')addCost();
  else if(t.id==='osend')sendOrd();
+ else if(t.id==='rsend')sendRes();
+ else if(t.dataset.swap){const v=$('#swapSel').value;if(v)useMeal(t.dataset.swap,v,t)}
+ else if(t.dataset.unswap)useMeal(t.dataset.unswap,null,t);
+ else if(t.dataset.usemeal){const dd=$('#useDay').value;useMeal(dd,t.dataset.usemeal,t).then(()=>{cookSel=dd+'-d';store.set('cookSel',cookSel);renderCook()})}
  else if(t.id==='pyadd')addPay();
  else if(t.dataset.payfill){const [a,b,x]=t.dataset.payfill.split('|');$('#pyfrom').value=a;$('#pyto').value=b;$('#pyamt').value=x;$('#payFold').open=true;$('#payFold').scrollIntoView({behavior:'smooth',block:'center'})}
  else if(t.dataset.sh){const sh=t.dataset.sh;document.querySelectorAll('#cshare input').forEach(x=>{if(sh==='hh'){if(x.dataset.hh===t.dataset.hh)x.checked=true}else x.checked=sh==='all'||x.dataset.kind===sh})}
@@ -892,7 +950,7 @@ addEventListener('hashchange',route);
 void ('claude:export',e=>{if(!D)return;e.detail.setRows('#shopBox',D.shop.map((r,i)=>({Section:D.sections[r[0]],Course:r[1],Item:r[2],Qty:r[3],'Price (EUR)':r[4].toFixed(2),'eBag search':ebag(r[5]),Ticked:got[i]?'yes':'no'})))});
 
 function start(d){
- D=d;
+ RAW=d;D=derive(RAW);
  const t=new Date(),td=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
  const hit=D.days.find(x=>x.date===td);
  dayId=hit?hit.id:store.get('day','week');
