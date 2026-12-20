@@ -314,7 +314,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.8';
+const APPV='2026-12-20.9';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -469,13 +469,14 @@ function renderMeal(m){
   <a class="chip" href="https://www.ebag.bg/en/" target="_blank" rel="noopener">Browse eBag for ideas</a></div>`}
  // suggestions
  const mine=sugs.filter(s=>s.meal===m.id).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
- h+=`<div class="card"><h3>Suggest a change</h3><p class="dim" style="margin:2px 0 0">Swap a dish, change an item or amount, or anything else. Phil and Claude will check it, including what eBag has.</p>
+ h+=`<div class="card"><h3>Suggest a change</h3><p class="dim" style="margin:2px 0 0">Pick another dish from our list, suggest a brand new meal, or change an item or amount. For a new meal, Claude replies here with a recipe for 15, an eBag shopping list and a nut-free veggie version.</p>
   ${me?'':nameBox()}
-  <label class="f" for="stype">What kind of change</label><select id="stype"><option>Swap a dish</option><option>Change an ingredient</option><option>Change an amount</option><option>Add something</option><option>Remove something</option><option>Something else</option></select>
+  ${optPicker()}
+  <label class="f" for="stype">What kind of change</label><select id="stype"><option>Swap a dish</option><option>Suggest a new meal</option><option>Change an ingredient</option><option>Change an amount</option><option>Add something</option><option>Remove something</option><option>Something else</option></select>
   <label class="f" for="stext">Your idea</label><textarea id="stext" placeholder="Use chicken thighs instead of sausages, about 3 kg"></textarea>
   <label class="f" for="slink">eBag link (optional)</label><input type="url" id="slink" placeholder="https://www.ebag.bg/...">
   <button type="button" class="btn" id="ssend">Send suggestion</button><div class="msg" id="smsg"></div>
-  ${mine.length?`<div class="sec">Suggestions so far</div>${mine.map(s=>`<div class="sug"><div><b>${esc(s.type)}</b> · ${esc(s.name||'Someone')} · <span class="dim">${esc(when(s.at))}</span> <span class="status ${s.status==='done'||s.status==='accepted'?'ok':''}">${esc(s.status||'new')}</span></div><div>${esc(s.text)}</div>${/^https:\/\//.test(s.link||'')?`<a href="${esc(s.link)}" target="_blank" rel="noopener" class="dim">Link</a>`:''}${s.reply?`<div class="reply"><b>Reply:</b> ${esc(s.reply)}</div>`:''}</div>`).join('')}`:''}
+  ${mine.length?`<div class="sec">Suggestions so far</div>${mine.map(s=>`<div class="sug"><div><b>${esc(s.type)}</b> · ${esc(s.name||'Someone')} · <span class="dim">${esc(when(s.at))}</span> <span class="status ${s.status==='done'||s.status==='accepted'?'ok':''}">${esc(s.status||'new')}</span></div><div>${esc(s.text)}</div>${/^https:\/\//.test(s.link||'')?`<a href="${esc(s.link)}" target="_blank" rel="noopener" class="dim">Link</a>`:''}${s.reply?`<div class="reply" style="white-space:pre-line"><b>Reply:</b> ${esc(s.reply)}</div>`:''}</div>`).join('')}`:''}
  </div>`;
  $('#cookBox').innerHTML=h;
 }
@@ -484,6 +485,12 @@ async function claim(m){
  try{apply(await API('claim',m,me));render()}catch(e){$('#cmsg').textContent=errMsg(e);$('#cmsg').className='msg err'}
 }
 async function unclaim(m){try{apply(await API('unclaim',m,me));render()}catch(e){$('#cmsg').textContent=errMsg(e);$('#cmsg').className='msg err'}}
+
+function optPicker(){const O=D.options;if(!O)return'';
+ return `<label class="f" for="sopt">Pick from our meal options</label><select id="sopt"><option value="">Choose a dish…</option>${O.map(([g,rows],gi)=>`<optgroup label="${esc(g)}">${rows.map((r,i)=>`<option value="${gi}.${i}">${esc(r[0])}${r[4]?' (on '+esc(r[4])+')':''}</option>`).join('')}</optgroup>`).join('')}</select><div class="dim" id="soptInfo" style="font-size:14px;margin-top:4px"></div>`}
+function optChosen(v){const info=$('#soptInfo');if(!v){info.textContent='';return}const [gi,i]=v.split('.').map(Number);const [g,rows]=D.options[gi],r=rows[i];
+ info.innerHTML=`${esc(g)} · ${esc(r[2])} · ${esc(r[3])}${r[4]?' · already on '+esc(r[4]):''}<br>Veggie: ${esc(r[1])}${r[5]?` · <a href="${esc(r[5])}" target="_blank" rel="noopener">eBag recipe</a>`:''}`;
+ $('#stype').value='Swap a dish';$('#stext').value=`Swap to: ${r[0]}`;if(r[5])$('#slink').value=r[5]}
 async function sendSug(){
  const t=$('#stext').value.trim(),l=$('#slink').value.trim(),msg=$('#smsg');
  if(!me){picker();return}
@@ -781,6 +788,8 @@ document.addEventListener('change',e=>{
  const i=e.target.dataset.g;
  if(i!=null){got[i]=e.target.checked;store.set('got',got);document.querySelectorAll(`[data-g="${i}"]`).forEach(x=>{x.checked=e.target.checked;x.closest('.it').classList.toggle('got',e.target.checked)});
   const el=$('#gotn');if(el)el.textContent=`${D.shop.filter((r,j)=>got[j]).length} of ${D.shop.length} ticked`}
+ if(e.target.id==='sopt')optChosen(e.target.value);
+ if(e.target.id==='stype'){const t=$('#stext');if(t)t.placeholder=e.target.value==='Suggest a new meal'?'Name the dish, like Thai green curry or toad in the hole. Claude replies with a recipe, eBag shopping list and veggie version.':'Use chicken thighs instead of sausages, about 3 kg'}
  if(e.target.id==='pfile'&&e.target.files[0]){addPhoto(e.target.files[0]);e.target.value=''}
  if(e.target.id==='tfile'&&e.target.files[0]){addTeamPhoto(e.target.files[0]);e.target.value=''}
 });
