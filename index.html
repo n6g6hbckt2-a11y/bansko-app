@@ -29,12 +29,13 @@ h3{font-size:18px}
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:inherit}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-header{background:var(--top);color:var(--snow);position:relative;overflow:hidden;padding:18px max(16px,env(safe-area-inset-left)) 0}
+header{background:var(--top);color:var(--snow);position:relative;overflow:hidden;padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) 0}
+body:not([data-view=home]) header .in{padding-bottom:40px}body:not([data-view=home]) header p{display:none}body:not([data-view=home]) header h1{font-size:24px}
 header svg{position:absolute;inset:auto 0 -1px 0;width:100%;height:48px;pointer-events:none}
 header .in{position:relative;max-width:760px;margin:0 auto;padding-bottom:58px}
 header h1{font-size:clamp(28px,6vw,38px)}
 header p{margin:4px 0 0;color:#b9cde0;font-size:14px}
-.who{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.who{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:10px 0 0;scrollbar-width:none}.who button{flex-shrink:0;white-space:nowrap;min-height:36px!important;padding:0 12px!important;font-size:14px!important}
 .who button{border:1.5px solid #4f7299;background:transparent;color:#fff;border-radius:999px;padding:0 14px;min-height:40px;font-size:15px}
 .who button[aria-pressed=true]{background:#fff;color:var(--top);border-color:#fff;font-weight:600}
 main{max-width:760px;margin:0 auto;padding:4px 16px 110px;position:relative}
@@ -51,6 +52,17 @@ body:not([data-view=days]):not([data-view=cook]) .who{display:none}
 .tiles svg{width:28px;height:28px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.strip img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
 .money{font:700 26px/1.1 Outfit,system-ui,sans-serif}
+.picker{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.picker .in{max-width:520px;margin:0 auto}.picker h2{font-size:28px;margin:0 0 4px}
+.picker .hh{margin:18px 0 6px;color:var(--mute);font-size:14px;font-weight:600}
+.picker .names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.picker .names button{min-height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:17px;font-weight:600}
+.picker .names button small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.hi{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:15px}.hi button{border:0;background:none;color:var(--acc);font-weight:600;min-height:44px;padding:0}
+details.fold{background:var(--card);border-radius:18px;margin:0 0 12px}details.fold>summary{list-style:none;padding:16px;font:600 18px Outfit,system-ui,sans-serif;display:flex;justify-content:space-between;align-items:center;cursor:pointer;min-height:56px}
+details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:'›';font-size:24px;color:var(--mute);transition:transform .2s}details.fold[open]>summary::after{transform:rotate(90deg)}
+details.fold>.body{padding:0 16px 16px}details.fold .card{background:var(--bg)}
+.sumtop{font:700 30px/1.1 Outfit,system-ui,sans-serif;margin:4px 0 2px}
 
 .days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:none}
 .days::-webkit-scrollbar{display:none}
@@ -178,11 +190,11 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
  <div class="in">
   <h1>Bansko ski week</h1>
   <p>Ski Mon 15 to Sat 20 Feb 2027 · 15 of us · all food nut-free</p>
-  <div class="who" id="who" role="group" aria-label="Show it for">
+  <div class="who" id="who" role="group" aria-label="Show it for"><span style="align-self:center;color:#b9cde0;font-size:14px;white-space:nowrap;flex-shrink:0">Show for:</span>
    <button type="button" data-p="all">Everyone</button>
-   <button type="button" data-p="veg">I'm veggie or pescatarian</button>
+   <button type="button" data-p="veg">Veggie</button>
    <button type="button" data-p="nut">Nut allergy</button>
-   <button type="button" data-p="cook">I'm cooking</button>
+   <button type="button" data-p="cook">Cook's view</button>
   </div>
  </div>
 </header>
@@ -220,13 +232,8 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
 
  <section class="view" id="v-costs">
   <h2>Costs</h2>
-  <div id="budgetBox"></div>
-  <div class="card"><h3>Who's on the trip</h3><p class="dim" style="margin:2px 0 0">Add everyone once, so costs can be split between the right people.</p>
-   <div class="people" id="roster"></div>
-   <div class="row2"><input type="text" id="pname" placeholder="Name" aria-label="Name"><select id="pkind" aria-label="Adult or child"><option value="adult">Adult</option><option value="child">Child</option></select></div>
-   <button type="button" class="btn ghost" id="padd2">Add person</button><div class="msg" id="rmsg"></div>
-  </div>
-  <div class="card"><h3>Add a cost</h3>
+  <div class="card"><div id="myBal"></div><div id="balBox"></div></div>
+  <details class="fold" id="addFold"><summary>Add a cost</summary><div class="body">
    <label class="f" for="cwhat">What was it</label><input type="text" id="cwhat" placeholder="Chalet deposit">
    <div class="row2"><div><label class="f" for="camt">Amount (€)</label><input type="text" id="camt" inputmode="decimal" placeholder="250"></div>
    <div><label class="f" for="cpaid">Paid by</label><select id="cpaid"></select></div></div>
@@ -235,9 +242,14 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
    <div class="people" id="cshare"></div>
    <label class="f" for="cnote">Note (optional)</label><input type="text" id="cnote" placeholder="Paid by bank transfer, receipt in email">
    <button type="button" class="btn" id="cadd">Add cost</button><div class="msg" id="cmsg2"></div>
-  </div>
-  <div class="card"><h3>Costs added</h3><div id="costList"></div></div>
-  <div class="card"><h3>Who owes what</h3><p class="dim" style="margin:2px 0 6px">From the costs added above that someone has paid.</p><div id="balBox"></div></div>
+  </div></details>
+  <details class="fold"><summary>Costs added</summary><div class="body" id="costList"></div></details>
+  <details class="fold"><summary>Trip estimates</summary><div class="body" id="budgetBox"></div></details>
+  <details class="fold"><summary>Who's on the trip</summary><div class="body"><p class="dim" style="margin:0">Add anyone missing, so costs can be split between the right people.</p>
+   <div class="people" id="roster"></div>
+   <div class="row2"><input type="text" id="pname" placeholder="Name" aria-label="Name"><select id="pkind" aria-label="Adult or child"><option value="adult">Adult</option><option value="child">Child</option></select></div>
+   <button type="button" class="btn ghost" id="padd2">Add person</button><div class="msg" id="rmsg"></div>
+  </div></details>
  </section>
 
  <section class="view" id="v-photos">
@@ -276,14 +288,14 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
-let me=store.get('name',''),myId=null,db=null,assets=null;
+let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
 const EXEC='https://script.google.com/macros/s/AKfycbz4Upwfljdg8Mfyd-7UiOe98UZcTb9RexNG9Dj4VgmIeGGNqNj2dbQ7OD48_fwDCQFO/exec';
 async function API(fn,...args){
  let r;
  if(fn==='getState')r=await fetch(EXEC+'?api=state',{cache:'no-store'});
  else r=await fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})});
  const j=await r.json();if(!j.ok)throw new Error(j.error||'Something went wrong');if(fn!=='getState')store.set('state',j.data);return fn==='getState'?j.state:j.data}
-function apply(st){if(!st)return;claims={};(st.claims||[]).forEach(c=>claims[c.meal]=c);sugs=st.suggestions||[];people=st.people||[];costs=st.costs||[];photos=st.photos||[];live=true;db=true;assets=true}
+function apply(st){if(!st)return;claims={};(st.claims||[]).forEach(c=>claims[c.meal]=c);sugs=st.suggestions||[];people=st.people||[];costs=st.costs||[];photos=st.photos||[];live=true;db=true;assets=true;if(typeof syncMe==='function')syncMe()}
 const errMsg=e=>(e&&e.message)?e.message.replace(/^Exception: /,''):'Couldn\u2019t save. Check your signal and try again.';
 let claims={},sugs=[],photos=[],people=[],costs=[],live=false,delAsk=null;
 
@@ -377,7 +389,17 @@ function renderShop(){
 
 // ---------- My meal ----------
 let cookSel=store.get('cookSel',null);
-function nameBox(){return `<label class="f" for="myname">Your name</label><input type="text" id="myname" value="${esc(me)}" placeholder="So others know who's cooking" autocomplete="given-name">`}
+function nameBox(){return `<button type="button" class="btn ghost" data-pick="1">First, tap to pick your name</button>`}
+function picker(){if(document.querySelector('.picker')||!people.length)return;
+ const hh=[];people.forEach(p=>{const k=p.household||'Others';if(!hh.includes(k))hh.push(k)});
+ const el=document.createElement('div');el.className='picker';el.setAttribute('role','dialog');el.setAttribute('aria-label','Who are you?');
+ el.innerHTML=`<div class="in"><h2>Who are you?</h2><p class="dim" style="margin:0">Tap your name. The app then shows your meals, your share of costs and what's on for you. You only do this once.</p>`+
+  hh.map(h=>`<div class="hh">${esc(h)}</div><div class="names">${people.filter(p=>(p.household||'Others')===h).map(p=>`<button type="button" data-me="${esc(p.id)}">${esc(p.name)}${p.kind==='child'?'<small>child</small>':''}</button>`).join('')}</div>`).join('')+
+  `<button type="button" class="chip" data-me="" style="margin-top:20px">Just looking for now</button></div>`;
+ document.body.appendChild(el)}
+function setMe(id){const p=people.find(x=>x.id===id);store.set('asked',true);if(p){me=p.name;myId=p.id;store.set('name',me);store.set('pid',myId)}document.querySelector('.picker')?.remove();render()}
+function syncMe(){if(myId){const p=people.find(x=>x.id===myId);if(p&&p.name!==me){me=p.name;store.set('name',me)}}else if(me){const p=people.find(x=>x.name.toLowerCase()===me.toLowerCase());if(p){myId=p.id;store.set('pid',myId)}}
+ if(!me&&!store.get('asked',false)&&people.length)picker()}
 function renderCook(){
  const M=meals(),mine=mineId();
  const sel=cookSel&&M.find(m=>m.id===cookSel);
@@ -423,13 +445,13 @@ function renderMeal(m){
  $('#cookBox').innerHTML=h;
 }
 async function claim(m){
- if(!me){$('#cmsg').textContent='Add your name first.';$('#cmsg').className='msg err';return}
+ if(!me){picker();return}
  try{apply(await API('claim',m,me));render()}catch(e){$('#cmsg').textContent=errMsg(e);$('#cmsg').className='msg err'}
 }
 async function unclaim(m){try{apply(await API('unclaim',m,me));render()}catch(e){$('#cmsg').textContent=errMsg(e);$('#cmsg').className='msg err'}}
 async function sendSug(){
  const t=$('#stext').value.trim(),l=$('#slink').value.trim(),msg=$('#smsg');
- if(!me){msg.textContent='Add your name first.';msg.className='msg err';return}
+ if(!me){picker();return}
  if(!t){msg.textContent='Write your idea first.';msg.className='msg err';return}
  const row={meal:cookSel,type:$('#stype').value,text:t.slice(0,2000),link:/^https:\/\//.test(l)?l.slice(0,500):'',name:me,by:myId||'',at:new Date().toISOString(),status:'new',reply:''};
  const btn=$('#ssend');btn.disabled=true;
@@ -446,7 +468,7 @@ async function shrink(file,max,q){
  return await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('could not read that photo')),'image/jpeg',q))}
 async function addPhoto(file){
  const m=$('#pmsg');
- if(!me){m.textContent='Add your name on the My meal tab first, so people know who took it.';m.className='msg err';return}
+ if(!me){m.innerHTML='Pick your name first, so people know who took it. <button type="button" class="chip" data-pick="1">Pick my name</button>';m.className='msg err';return}
  m.textContent='Uploading…';m.className='msg';
  try{let blob=file,type=file.type||'image/jpeg';
   if(file.size>20e6||!/^image\/(jpeg|png|webp|gif)$/.test(type)){blob=await shrink(file,3000,.9);type='image/jpeg'}
@@ -504,7 +526,7 @@ function bookedHTML(){const K=D.booked;if(!K)return'';const [fl,a1,p1,p2]=K.tota
  <div class="sec">Lift passes 2026/27, 6 days (estimates)</div>${K.passes.map(([n,e,g])=>`<div class="bal"><span>${esc(n)}</span><span>€${e} (about ${gbp(g)})</span></div>`).join('')}
  <p class="dim" style="margin:8px 0 0">The passes and hire table is still built from Ski Mania's lessons and hire, so it differs from the Pirin figures.</p></div>`}
 function shareBoxes(){const keep=new Set([...document.querySelectorAll('#cshare input:checked')].map(x=>x.value));const paid=$('#cpaid').value;
- $('#cpaid').innerHTML=`<option value="">Not paid yet</option>`+people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#cpaid').value=paid;
+ $('#cpaid').innerHTML=`<option value="">Not paid yet</option>`+people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#cpaid').value=paid||(myId&&people.some(p=>p.id===myId)?myId:'');
  $('#cshare').innerHTML=people.length?people.map(p=>`<label class="pchk"><input type="checkbox" value="${esc(p.id)}" data-kind="${esc(p.kind)}" data-hh="${esc(p.household||'')}" ${keep.has(p.id)?'checked':''}>${esc(p.name)}</label>`).join(''):'<span class="dim">Add people above first.</span>'}
 function renderShq(){const hh=[...new Set(people.map(p=>p.household).filter(Boolean))];
  $('#shq').innerHTML=`<button type="button" class="chip small" data-sh="all">Everyone</button><button type="button" class="chip small" data-sh="adult">Adults</button><button type="button" class="chip small" data-sh="child">Kids</button>`+hh.map(h=>`<button type="button" class="chip small" data-sh="hh" data-hh="${esc(h)}">${esc(h)}</button>`).join('')+`<button type="button" class="chip small" data-sh="none">Clear</button>`}
@@ -518,13 +540,13 @@ function renderCosts(){
  $('#costList').innerHTML=list.length?`<div class="dim" style="margin-bottom:4px">${list.length} costs, ${eur(total)} in all</div>`+list.map(c=>{const n=(c.share||[]).length,each=n?(+c.amount)/n:0;
   return `<div class="cost"><span class="big">${esc(c.what)}</span><span class="amt">${eur(+c.amount||0)}</span><span class="dim">${c.paidBy?'Paid by '+esc(pname(c.paidBy)):'Not paid yet'} · ${n?`split ${n} ways, ${eur(each)} each: ${esc((c.share||[]).map(pname).join(', '))}`:'not split yet'}${c.note?' · '+esc(c.note):''} · added by ${esc(c.name||'someone')} ${esc(when(c.at))} <button type="button" class="chip small" data-cdel="${esc(c.id)}">${delAsk===c.id?'Tap again to delete':'Delete'}</button></span></div>`}).join(''):'<p class="empty">No costs added yet.</p>';
  // balances
- const bal={};people.forEach(p=>bal[p.id]=0);
- for(const c of costs){const a=+c.amount||0,sh=c.share||[];if(!c.paidBy||!sh.length)continue;bal[c.paidBy]=(bal[c.paidBy]||0)+a;sh.forEach(id=>bal[id]=(bal[id]||0)-a/sh.length)}
+ const bal=famBal();
  const rows=Object.entries(bal).filter(([,v])=>Math.abs(v)>=0.01);
  const cred=rows.filter(([,v])=>v>0).map(([k,v])=>[k,v]).sort((a,b)=>b[1]-a[1]),debt=rows.filter(([,v])=>v<0).map(([k,v])=>[k,-v]).sort((a,b)=>b[1]-a[1]);
  const pay=[];let i=0,j=0;while(i<debt.length&&j<cred.length){const x=Math.min(debt[i][1],cred[j][1]);pay.push([debt[i][0],cred[j][0],x]);debt[i][1]-=x;cred[j][1]-=x;if(debt[i][1]<0.01)i++;if(cred[j][1]<0.01)j++}
- $('#balBox').innerHTML=rows.length?rows.map(([k,v])=>`<div class="bal"><span>${esc(pname(k))}</span><span class="${v>0?'pos':'neg'}">${v>0?'is owed '+eur(v):'owes '+eur(-v)}</span></div>`).join('')+
-  `<div class="sec">To settle up</div>`+pay.map(([a,b,x])=>`<div class="bal"><span>${esc(pname(a))} pays ${esc(pname(b))}</span><span>${eur(x)}</span></div>`).join(''):'<p class="empty">Everyone is square.</p>';
+ {const b=myBalance(),tot=costs.reduce((a,x)=>a+(+x.amount||0),0);$('#myBal').innerHTML=(b==null?`<div class="dim">${me?'':'<button type="button" class="chip" data-pick="1">Tap to pick your name</button> to see what you owe.'}</div>`:Math.abs(b)<0.01?`<div class="sumtop">Your family is all square</div>`:`<div class="sumtop" style="color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'Your family is owed '+eur(b):'Your family owes '+eur(-b)}</div>`)+`<div class="dim" style="margin-bottom:6px">${costs.length?eur(tot)+' added so far, '+costs.length+' cost'+(costs.length===1?'':'s'):'No costs added yet.'}</div>`}
+ $('#balBox').innerHTML=rows.length?`<div class="sec">By family</div>`+rows.map(([k,v])=>`<div class="bal"><span>${esc(k)}</span><span class="${v>0?'pos':'neg'}">${v>0?'is owed '+eur(v):'owes '+eur(-v)}</span></div>`).join('')+
+  `<div class="sec">To settle up</div>`+pay.map(([a,b,x])=>`<div class="bal"><span>${esc(a)} pays ${esc(b)}</span><span>${eur(x)}</span></div>`).join(''):'<p class="empty">Everyone is square.</p>';
 }
 async function addPerson(){const n=$('#pname').value.trim().slice(0,40),m=$('#rmsg');
  if(!n){m.textContent='Type a name first.';m.className='msg err';return}
@@ -545,13 +567,17 @@ async function addCost(){const m=$('#cmsg2'),w=$('#cwhat').value.trim().slice(0,
 // ---------- Home ----------
 function dayOf(td){return D.days.find(x=>x.date===td)}
 function todayStr(){const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}
-function myBalance(){const p=people.find(x=>me&&x.name.toLowerCase()===me.toLowerCase());if(!p)return null;let b=0;
- for(const c of costs){const a=+c.amount||0,sh=c.share||[];if(!c.paidBy||!sh.length)continue;if(c.paidBy===p.id)b+=a;if(sh.includes(p.id))b-=a/sh.length}return b}
+// balances are per family: kids' shares count against their family
+const famOf=id=>{const p=people.find(x=>x.id===id);return p?(p.household||p.name):'Someone'};
+function famBal(){const bal={};people.forEach(p=>bal[famOf(p.id)]=0);
+ for(const c of costs){const a=+c.amount||0,sh=c.share||[];if(!c.paidBy||!sh.length)continue;const f=famOf(c.paidBy);bal[f]=(bal[f]||0)+a;sh.forEach(id=>{const g=famOf(id);bal[g]=(bal[g]||0)-a/sh.length})}
+ return bal}
+function myBalance(){const p=people.find(x=>x.id===myId)||people.find(x=>me&&x.name.toLowerCase()===me.toLowerCase());if(!p)return null;return famBal()[famOf(p.id)]||0}
 function renderHome(){
  const td=todayStr(),start=new Date('2027-02-14T00:00:00'),now=new Date(),days=Math.ceil((start-now)/864e5);
  const today=dayOf(td),during=!!today||(td>='2027-02-14'&&td<='2027-02-21');
  const d=today||D.days[0];
- let h='';
+ let h=me?`<div class="hi"><span>Hi ${esc(me)}</span><button type="button" data-pick="1">Not you?</button></div>`:`<div class="hi"><span>Welcome</span><button type="button" data-pick="1">Pick your name</button></div>`;
  if(during)h+=`<div class="hero"><div class="n">${today?esc(d.label):'Travel day'}</div><div class="s">${today?'Today in Bansko':'Sun 14 Feb: fly out and settle into the chalet'}</div></div>`;
  else if(days>0)h+=`<div class="hero"><div class="n">${days} day${days===1?'':'s'} to go</div><div class="s">Fly out Sun 14 Feb · ski Mon 15 to Sat 20 · home Sun 21</div></div>`;
  else h+=`<div class="hero"><div class="n">Thanks for a great week</div><div class="s">Photos and costs are still here.</div></div>`;
@@ -571,7 +597,7 @@ function renderHome(){
   <button type="button" class="more" data-nav="ski">Ski bookings ›</button>${free.length?`<button type="button" class="more" data-nav="cook" style="padding-top:0">Pick a meal to cook ›</button>`:''}</div>`}
  // money
  const b=myBalance(),tot=costs.reduce((a,c)=>a+(+c.amount||0),0);
- h+=`<div class="card"><h3>Money</h3>${b!=null&&Math.abs(b)>=0.01?`<div class="money" style="margin-top:6px;color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'You\u2019re owed '+eur(b):'You owe '+eur(-b)}</div>`:b!=null?`<div class="money" style="margin-top:6px">You\u2019re all square</div>`:''}
+ h+=`<div class="card"><h3>Money</h3>${b!=null&&Math.abs(b)>=0.01?`<div class="money" style="margin-top:6px;color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'Your family is owed '+eur(b):'Your family owes '+eur(-b)}</div>`:b!=null?`<div class="money" style="margin-top:6px">Your family is all square</div>`:''}
   <div class="kv"><span>Each adult</span><span><b>${esc(D.budget.perhead[0][1])}</b><small>Skiing, bus and food, estimate</small></span></div>
   <div class="kv"><span>Each child</span><span><b>${esc(D.budget.perhead[1][1])}</b><small>Lessons, skiing, bus and food, estimate</small></span></div>
   ${costs.length?`<div class="kv"><span>Paid so far</span><span><b>${eur(tot)}</b><small>${costs.length} cost${costs.length===1?'':'s'} added</small></span></div>`:''}
@@ -603,6 +629,8 @@ function setProf(p){prof=p;store.set('prof',p);document.querySelectorAll('#who b
 
 document.addEventListener('click',e=>{
  const t=e.target.closest('button,li[data-s],img[data-ph]');if(!t)return;
+ if(t.dataset.me!=null){setMe(t.dataset.me);return}
+ if(t.dataset.pick){picker();return}
  if(t.dataset.p)setProf(t.dataset.p);
  else if(t.dataset.nav){if(t.dataset.nav==='cook'&&view==='cook'){cookSel=null;store.set('cookSel',null)}go(t.dataset.nav)}
  else if(t.dataset.d){dayId=t.dataset.d;store.set('day',dayId);renderDay()}
