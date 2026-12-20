@@ -253,13 +253,13 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
   <div class="card" id="payBox"></div>
   <details class="fold" id="fcFold"><summary>Forecast: further costs by family</summary><div class="body" id="fcBox"></div></details>
   <details class="fold" id="tripFold"><summary>Forecast: full trip cost</summary><div class="body" id="tripBox"></div></details>
-  <div class="card"><h3>Shared costs added in the app</h3><div id="myBal"></div><div id="balBox"></div>
+  <div class="card"><h3>Shared costs added in the app</h3><div id="myBal"></div><div id="balBox"></div><div id="payList"></div>
    <details class="fold inner" id="payFold"><summary>Record a payment</summary><div class="body">
     <p class="dim" style="margin:0 0 6px">When one family pays another back, add it here and the balances update.</p>
     <div class="row2"><div><label class="f" for="pyfrom">Who paid</label><select id="pyfrom"></select></div><div><label class="f" for="pyto">Paid to</label><select id="pyto"></select></div></div>
     <label class="f" for="pyamt">Amount (£)</label><input type="text" id="pyamt" inputmode="decimal" placeholder="30">
     <button type="button" class="btn" id="pyadd">Record payment</button><div class="msg" id="pymsg"></div>
-   </div></details><div id="payList"></div></div>
+   </div></details></div>
   <details class="fold" id="addFold"><summary>Add a cost</summary><div class="body">
    <label class="f" for="cwhat">What was it</label><input type="text" id="cwhat" placeholder="Chalet deposit">
    <div class="row2"><div><label class="f" for="camt">Amount (€)</label><input type="text" id="camt" inputmode="decimal" placeholder="250"></div>
@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.33';
+const APPV='2026-12-20.34';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -678,14 +678,14 @@ function renderCosts(){
  const pf=$('#pyfrom').value,pt=$('#pyto').value;$('#pyfrom').innerHTML=opt;$('#pyto').innerHTML=opt;
  $('#pyfrom').value=pf||(myId?famOf(myId):fams[0]);$('#pyto').value=pt||(pay[0]?pay[0][1]:fams[1]||fams[0]);
  const pl=costs.filter(isPay).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
- $('#payList').innerHTML=pl.length?`<div class="sec">Payments made</div>`+pl.map(c=>`<div class="bal"><span>${esc(famOf(c.paidBy))} paid ${esc(famOf((c.share||[])[0]))}<small class="dim" style="display:block">${esc(when(c.at))}${c.name?' · added by '+esc(c.name):''} <button type="button" class="chip small" data-cdel="${esc(c.id)}">${delAsk===c.id?'Tap again to delete':'Delete'}</button></small></span><span>${esc((c.note.match(/£[\d.,]+/)||[gbp((+c.amount||0)*fxRate())])[0])}<small class="dim" style="display:block;font-weight:400">${eur(+c.amount||0)}</small></span></div>`).join(''):'';
+ $('#payList').innerHTML=pl.length?`<div class="sec">Payments made</div>`+pl.map(c=>`<div class="bal"><span>${esc(famOf(c.paidBy))} paid ${esc(famOf((c.share||[])[0]))}<small class="dim" style="display:block">${esc(when(c.at))}${c.name?' · added by '+esc(c.name):''} <button type="button" class="chip small" data-cdel="${esc(c.id)}" style="${delAsk===c.id?'border-color:var(--warn);color:var(--warn)':''}">${delAsk===c.id?'Tap again to undo':'Undo payment'}</button></small></span><span>${esc((c.note.match(/£[\d.,]+/)||[gbp((+c.amount||0)*fxRate())])[0])}<small class="dim" style="display:block;font-weight:400">${eur(+c.amount||0)}</small></span></div>`).join(''):'';
 }
 async function addPay(){const m=$('#pymsg'),f=$('#pyfrom').value,t=$('#pyto').value,g=parseFloat($('#pyamt').value.replace(/[£,\s]/g,''));
  if(!(g>0)){m.textContent='Add the amount in pounds.';m.className='msg err';return}
  if(f===t){m.textContent='Pick two different families.';m.className='msg err';return}
  const a=famRep(f),b=famRep(t);if(!a||!b){m.textContent='Could not find those families.';m.className='msg err';return}
  const btn=$('#pyadd');btn.disabled=true;
- try{apply(await API('addCost',{what:'Payment: '+f+' to '+t,amount:Math.round(g/fxRate()*100)/100,paidBy:a,share:[b],note:'#pay '+gbp(g)+' at €1 = £'+fxRate().toFixed(4),name:me||''}));$('#pyamt').value='';m.textContent='Recorded.';m.className='msg';renderCosts()}
+ try{apply(await API('addCost',{what:'Payment: '+f+' to '+t,amount:Math.round(g/fxRate()*100)/100,paidBy:a,share:[b],note:'#pay '+gbp(g)+' at €1 = £'+fxRate().toFixed(4),name:me||''}));$('#pyamt').value='';m.textContent='Recorded. To undo it, tap "Undo payment" under Payments made.';m.className='msg';renderCosts()}
  catch(e){m.textContent=errMsg(e);m.className='msg err'}
  btn.disabled=false}
 async function addPerson(){const n=$('#pname').value.trim().slice(0,40),m=$('#rmsg');
