@@ -319,7 +319,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.23';
+const APPV='2026-12-20.24';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -720,7 +720,7 @@ function payHTML(){const P=D.payments;if(!P)return'';const cur=v=>P.cur+v.toLoca
  if(r)h+=`<div class="sumtop" style="font-size:24px;margin-top:6px">${r[2]>0.005?'Your family owes '+cur(r[2]):'Your family is paid up'}</div><div class="dim">${r[2]>0.005?esc(P.dueWhat)+'. ':''}Paid so far: ${cur(r[1])}</div>`;
  const tp=P.rows.reduce((a,x)=>a+x[1],0),td=P.rows.reduce((a,x)=>a+x[2],0);
  const F=D.forecast,fv=n=>{if(F&&F.final&&F.final[n]!=null)return F.final[n];const r=F&&F.rows.find(x=>x[0]===n);return r?r.slice(1).reduce((a,b)=>a+b,0):0},tf=P.rows.reduce((a,x)=>a+fv(x[0]),0);
- h+=`<div class="pay" style="margin-top:10px"><div class="h">Family</div><div class="h r">Paid</div><div class="h r">Still due</div><div class="h r">Further costs</div>`+
+ h+=`<div class="pay" style="margin-top:10px"><div class="h">Family</div><div class="h r">Paid</div><div class="h r">Due</div><div class="h r">Further costs</div>`+
   P.rows.map(x=>`<div class="${x[0]===mf?'me':''}">${esc(x[0])}</div><div class="r ${x[0]===mf?'me':''}">${cur(x[1])}</div><div class="r ${x[0]===mf?'me':''}" style="color:${x[2]>0.005?'var(--warn)':'var(--veg)'}">${x[2]>0.005?cur(x[2]):'Paid'}</div><div class="r ${x[0]===mf?'me':''}">${cur(fv(x[0]))}</div>`).join('')+
   `<div class="tot">Total</div><div class="r tot">${cur(tp)}</div><div class="r tot">${cur(td)}</div><div class="r tot">${cur(tf)}</div></div><p class="dim" style="margin:6px 0 0;font-size:13px">Forecast = further costs still to come: transfers, skiing and food. Breakdown below.</p><p class="dim" style="margin:8px 0 0;font-size:13px">${esc(P.note)}</p>`;
  return h}
