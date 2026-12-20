@@ -320,7 +320,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.25';
+const APPV='2026-12-20.26';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -767,6 +767,12 @@ function renderHome(){
  const veg=prof==='veg';
  const bl=leadOf(d.id+'-b',d.bLead),dl=leadOf(d.id+'-d',d.dLead);
  const ski=d.id==='s14'?'Travel day, no skiing':d.id==='sun'?'Going home':`Bus from 8:00 · kids' lessons 9 to 11 and 2 to 4`+((D.ski.adultDays||[]).includes(d.id)?` · adults' lesson 9 to 11`:'');
+ // arrival evening (Sun 14), shown before the trip
+ const a=D.days.find(x=>x.id==='s14');
+ if(a&&!during&&days>0){const al=leadOf('s14-d',a.dLead),ao=outOf(a);
+  h+=`<div class="card"><h3>Arrival evening, ${esc(a.label)}</h3>
+  <div class="kv"><span>Dinner</span><span><b>${ao?'Eating out':a.eatOut?'Not planned yet':esc((veg&&a.veg?a.veg:a.main).split('. ')[0])}</b><small>${ao?'Fly out and settle in, then dinner in town':(al?'Cook: '+esc(al):'Nobody cooking yet')}</small></span></div>
+  <button type="button" class="more" data-go="s14">See the evening ›</button></div>`}
  h+=`<div class="card"><h3>${today?'Today':'First day, '+esc(d.label)}</h3>
   ${d.breakfast?`<div class="kv"><span>Breakfast</span><span><b>${esc(veg&&d.bVeg?d.bVeg:d.breakfast)}</b><small>${D.breakfastCount?'For '+D.breakfastCount[d.id]+' · ':''}${bl?'Cook: '+esc(bl):'Nobody cooking yet'}</small></span></div>`:''}
   ${skiLunch(d)?`<div class="kv"><span>Lunch</span><span><b>Packed lunches</b><small>${leadOf(d.id+'-l',d.lLead||'')?'Made by '+esc(leadOf(d.id+'-l',d.lLead||'')):'Nobody making them yet'}</small></span></div>`:''}${d.main?`<div class="kv"><span>Dinner</span><span><b>${outOf(d)?'Eating out':d.eatOut?'Not planned yet':esc((veg&&d.veg?d.veg:d.main).split('. ')[0])}</b><small>${dl?'Cook: '+esc(dl):'Nobody cooking yet'}</small></span></div>`:''}
