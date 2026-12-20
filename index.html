@@ -316,7 +316,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.13';
+const APPV='2026-12-20.14';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -367,8 +367,8 @@ function renderDay(){
  renderDays();
  const links=`<div><button type="button" class="chip" data-nav="diets">Diets and allergies</button><a class="chip" href="https://www.ebag.bg/en/" target="_blank" rel="noopener">Browse eBag</a></div>`;
  if(dayId==='week'){
-  $('#day').innerHTML=`<div class="dayhead"><h2>The week at a glance</h2></div><div class="card week">`+D.days.map(d=>{
-   const din=d.main?(prof==='veg'&&d.veg?d.veg:d.main).split('. ')[0]:'No dinner planned yet';
+  $('#day').innerHTML=`<div class="dayhead"><h2>The week at a glance</h2></div><div class="card week"><div class="row" style="cursor:default"><b>Sun 14</b><div><span>Travel day: no dinner planned</span><small>Arrive and settle into the chalet</small></div></div>`+D.days.map(d=>{
+   const din=d.main?(prof==='veg'&&d.veg?d.veg:d.main).split('. ')[0]:d.id==='sun'?'No dinner needed: everyone is home':'No dinner planned yet';
    return `<button type="button" class="row" data-go="${d.id}"><b>${esc(d.label)}</b><div><span>${esc(din)}</span><small>Breakfast: ${esc(prof==='veg'&&d.bVeg?d.bVeg:d.breakfast)}</small></div></button>`}).join('')+`</div>`+links;
   return}
  const d=D.days.find(x=>x.id===dayId);
@@ -385,7 +385,7 @@ function renderDay(){
   h+=mealRow('Main',d.main,d.veg,leadLine(d.id+'-d',d.dLead));
   h+=mealRow('Dessert',d.dessert,'');
   h+=`</dl>`;
- }else if(d.id!=='sun')h+=`<div class="sec">Evening</div><p class="empty" style="margin:4px 0">No dinner planned yet.</p>`;
+ }else h+=`<div class="sec">Evening</div><p class="empty" style="margin:4px 0">${d.id==='sun'?'No dinner needed: everyone is home.':'No dinner planned yet.'}</p>`;
  h+=`</div>`;
  const n=noteHTML(d.notes+(d.lunch?' '+D.lunch.notes:''));
  if(n)h+=`<div class="card"><h3>${prof==='cook'?'Things to watch':'For you today'}</h3>${n}</div>`;
