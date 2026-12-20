@@ -47,8 +47,8 @@ body:not([data-view=days]):not([data-view=cook]) .who{display:none}
 .kv>span:first-child{color:var(--mute);font-size:14px;padding-top:2px}.kv b{font-weight:600}.kv small{display:block;color:var(--mute)}
 .more{display:block;width:100%;text-align:left;border:0;background:none;color:var(--acc);font-weight:600;padding:10px 0 0;min-height:44px}
 .todo{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.todo:first-of-type{border-top:0}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
-.tiles button{border:0;background:var(--card);border-radius:16px;min-height:84px;display:grid;place-items:center;gap:4px;font-size:14px;font-weight:600;padding:10px 4px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.tiles button{border:0;background:var(--card);border-radius:16px;min-height:80px;display:grid;place-items:center;gap:4px;font-size:13px;font-weight:600;padding:10px 4px}
 .tiles svg{width:28px;height:28px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.strip img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
 .money{font:700 26px/1.1 Outfit,system-ui,sans-serif}
@@ -148,6 +148,11 @@ details.sh summary span{color:var(--mute);font-size:14px;flex:none;text-align:ri
 .sug{border-top:1px solid var(--line);padding:10px 0;font-size:15px}
 .sug:first-child{border-top:0}
 .reply{background:var(--okbg);border-radius:10px;padding:8px 10px;margin-top:6px}
+.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;margin:6px 0 4px}
+.mate{border:0;background:none;padding:0;display:grid;justify-items:center;gap:4px;text-align:center;font-size:14px;font-weight:600}
+.mate .av{width:min(96px,26vw);aspect-ratio:1;border-radius:50%;background:var(--card);display:grid;place-items:center;overflow:hidden;font:700 30px Outfit,system-ui,sans-serif;color:var(--mute);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--line)}
+.mate .av img{width:100%;height:100%;object-fit:cover}.mate.mine .av{box-shadow:0 0 0 2px var(--acc)}
+.mate small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .ph{margin:0;background:var(--card);border-radius:14px;overflow:hidden}
 .ph img{display:block;width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer}
@@ -250,6 +255,14 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
    <div class="row2"><input type="text" id="pname" placeholder="Name" aria-label="Name"><select id="pkind" aria-label="Adult or child"><option value="adult">Adult</option><option value="child">Child</option></select></div>
    <button type="button" class="btn ghost" id="padd2">Add person</button><div class="msg" id="rmsg"></div>
   </div></details>
+ </section>
+
+ <section class="view" id="v-team">
+  <h2>Meet the ski team</h2>
+  <p class="dim" style="margin:-4px 0 8px">Tap your own circle (or your kids') to add a photo.</p>
+  <div id="teamBox"></div>
+  <input type="file" id="tfile" accept="image/*" class="hide">
+  <div class="msg" id="tmsg"></div>
  </section>
 
  <section class="view" id="v-photos">
@@ -480,7 +493,7 @@ function renderPhotos(){
  $('#upbox').classList.toggle('hide',false);
  $('#padd').disabled=!live;
  if(!live&&!$('#pmsg').textContent)$('#pmsg').textContent='Connecting…';
- const list=[...photos].sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+ const list=photos.filter(p=>!isTeam(p)).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
  $('#photoBox').innerHTML=list.length?list.map(p=>`<figure class="ph"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(p.fileId)}&sz=w480" alt="${esc(p.caption||'Trip photo')}" loading="lazy" data-ph="${esc(p.id)}"><figcaption>${p.caption?`<b>${esc(p.caption)}</b>`:''}${esc(p.name||'Someone')} · ${esc(when(p.at))}</figcaption></figure>`).join('')
   :'<p class="empty">No photos yet. The first one could be the view from the chalet.</p>';
 }
@@ -564,6 +577,32 @@ async function addCost(){const m=$('#cmsg2'),w=$('#cwhat').value.trim().slice(0,
  btn.disabled=false}
 
 
+
+// ---------- Meet the team ----------
+const TEAM='#team:';
+const isTeam=p=>String(p.caption||'').startsWith(TEAM);
+function teamPhoto(pid){return photos.filter(p=>p.caption===TEAM+pid).sort((a,b)=>(b.at||'').localeCompare(a.at||''))[0]}
+const myFam=()=>{const p=people.find(x=>x.id===myId);return p?(p.household||p.name):null};
+let teamFor=null;
+function renderTeam(){
+ if(!people.length){$('#teamBox').innerHTML='<p class="empty">Loading…</p>';return}
+ const hh=[];people.forEach(p=>{const k=p.household||p.name;if(!hh.includes(k))hh.push(k)});
+ const mf=myFam();
+ $('#teamBox').innerHTML=hh.map(h=>`<div class="sec">${esc(h)}</div><div class="team">${people.filter(p=>(p.household||p.name)===h).map(p=>{const ph=teamPhoto(p.id),mine=mf&&(p.household||p.name)===mf;
+  return `<button type="button" class="mate${mine?' mine':''}" data-mate="${esc(p.id)}"><span class="av">${ph?`<img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(ph.fileId)}&sz=w300" alt="" loading="lazy">`:esc(p.name.slice(0,1))}</span>${esc(p.name)}${p.kind==='child'?'<small>child</small>':''}${mine&&!ph?'<small style="color:var(--acc)">Add photo</small>':''}</button>`}).join('')}</div>`).join('');
+}
+async function addTeamPhoto(file){const m=$('#tmsg');const pid=teamFor;if(!pid)return;
+ m.textContent='Uploading…';m.className='msg';
+ try{const blob=await shrink(file,900,.85);const old=photos.filter(p=>p.caption===TEAM+pid&&p.name===me);
+  apply(await API('addPhoto',{data:await toB64(blob),type:'image/jpeg',filename:'team-'+pid+'.jpg',caption:TEAM+pid,name:me}));
+  for(const o of old){try{apply(await API('deletePhoto',o.id,me))}catch(e){}}
+  m.textContent='Added.';renderTeam()}
+ catch(e){m.textContent='Couldn\u2019t add it: '+errMsg(e);m.className='msg err'}}
+function mateTap(pid){const p=people.find(x=>x.id===pid);if(!p)return;const mf=myFam();
+ if(!me){picker();return}
+ if(mf&&(p.household||p.name)===mf){teamFor=pid;$('#tfile').click();return}
+ const ph=teamPhoto(pid);if(ph)bigPhoto(ph.id)}
+
 // ---------- Home ----------
 function dayOf(td){return D.days.find(x=>x.date===td)}
 function todayStr(){const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}
@@ -603,27 +642,27 @@ function renderHome(){
   ${costs.length?`<div class="kv"><span>Paid so far</span><span><b>${eur(tot)}</b><small>${costs.length} cost${costs.length===1?'':'s'} added</small></span></div>`:''}
   <button type="button" class="more" data-nav="costs">All costs and who owes what ›</button></div>`;
  // tiles
- const T={"days": "<svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg>", "ski": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 20 21 6M8 21l13-10\"/><circle cx=\"15\" cy=\"4\" r=\"1.6\"/></svg>", "cook": "<svg viewBox=\"0 0 24 24\"><path d=\"M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5Z\"/><path d=\"M9 7c0-2 1-3 3-4M13 7c0-1.5.8-2.5 2-3\"/></svg>", "costs": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15 8.5a4 4 0 1 0 0 7M7.5 11h6M7.5 13.5h6\"/></svg>", "photos": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 8h3l2-3h6l2 3h3v11H4Z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>", "shop": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 4h2l2.5 11h11L21 8H6.5\"/><circle cx=\"9\" cy=\"19.5\" r=\"1.5\"/><circle cx=\"17\" cy=\"19.5\" r=\"1.5\"/></svg>"};
- h+=`<div class="tiles">${[['days','Menu'],['ski','Skiing'],['cook','Cook a meal'],['shop','Shopping'],['costs','Costs'],['photos','Photos']].map(([k,l])=>`<button type="button" data-nav="${k}">${T[k]}${l}</button>`).join('')}</div>`;
+ const T={"team": "<svg viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"8\" r=\"3\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.2c3.3-.8 6.5 1.4 6.5 5.8\"/></svg>", "diets": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 21c-5-3-8-7-8-11a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 4-3 8-8 11Z\"/><path d=\"M9 11h6\"/></svg>", "days": "<svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg>", "ski": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 20 21 6M8 21l13-10\"/><circle cx=\"15\" cy=\"4\" r=\"1.6\"/></svg>", "cook": "<svg viewBox=\"0 0 24 24\"><path d=\"M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5Z\"/><path d=\"M9 7c0-2 1-3 3-4M13 7c0-1.5.8-2.5 2-3\"/></svg>", "costs": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15 8.5a4 4 0 1 0 0 7M7.5 11h6M7.5 13.5h6\"/></svg>", "photos": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 8h3l2-3h6l2 3h3v11H4Z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>", "shop": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 4h2l2.5 11h11L21 8H6.5\"/><circle cx=\"9\" cy=\"19.5\" r=\"1.5\"/><circle cx=\"17\" cy=\"19.5\" r=\"1.5\"/></svg>"};
+ h+=`<div class="tiles">${[['team','Ski team'],['days','Menu'],['ski','Skiing'],['cook','Cook a meal'],['shop','Shopping'],['costs','Costs'],['photos','Photos'],['diets','Diets']].map(([k,l])=>`<button type="button" data-nav="${k}">${T[k]}${l}</button>`).join('')}</div>`;
  // photos
- if(photos.length)h+=`<div class="card"><h3 style="margin-bottom:8px">Latest photos</h3><div class="strip">${[...photos].sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,4).map(p=>`<button type="button" data-nav="photos" style="border:0;padding:0;background:none"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(p.fileId)}&sz=w240" alt="${esc(p.caption||'Trip photo')}" loading="lazy"></button>`).join('')}</div></div>`;
+ if(photos.some(p=>!isTeam(p)))h+=`<div class="card"><h3 style="margin-bottom:8px">Latest photos</h3><div class="strip">${photos.filter(p=>!isTeam(p)).sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,4).map(p=>`<button type="button" data-nav="photos" style="border:0;padding:0;background:none"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(p.fileId)}&sz=w240" alt="${esc(p.caption||'Trip photo')}" loading="lazy"></button>`).join('')}</div></div>`;
  $('#homeBox').innerHTML=h;
 }
 
 // ---------- routing ----------
 function render(){
  if(view==='home')renderHome();else if(view==='days')renderDay();else if(view==='ski')renderSki();else if(view==='cook')renderCook();
- else if(view==='shop')renderShop();else if(view==='costs')renderCosts();else if(view==='photos')renderPhotos();
+ else if(view==='shop')renderShop();else if(view==='costs')renderCosts();else if(view==='photos')renderPhotos();else if(view==='team')renderTeam();
  else if(view==='diets')$('#dietBox').innerHTML=D.diets.map(([n,w,r,h])=>`<div class="diet"><h3>${esc(n)}</h3><div class="dim" style="margin:2px 0 6px">${esc(w)} · ${esc(r)}</div><div>${esc(h)}</div></div>`).join('');
 }
 function show(v,arg){
  view=v;document.body.dataset.view=v;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
- document.querySelectorAll('nav.tabs button').forEach(b=>b.dataset.nav===v||(v==='recipe'||v==='diets')&&b.dataset.nav==='days'||v==='shop'&&b.dataset.nav==='cook'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ document.querySelectorAll('nav.tabs button').forEach(b=>b.dataset.nav===v||(v==='recipe'||v==='diets')&&b.dataset.nav==='days'||v==='shop'&&b.dataset.nav==='cook'||v==='team'&&b.dataset.nav==='home'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  if(v==='recipe')renderRecipe(arg);else render();
 }
 function route(){const h=location.hash.slice(1);
  if(h.startsWith('recipe-')&&D.recipes[h.slice(7)])show('recipe',h.slice(7));
- else if(['home','days','ski','cook','shop','costs','photos','diets'].includes(h))show(h);else show('home')}
+ else if(['home','days','ski','cook','shop','costs','photos','diets','team'].includes(h))show(h);else show('home')}
 const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 function setProf(p){prof=p;store.set('prof',p);document.querySelectorAll('#who button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));if(view==='days'||view==='cook')render()}
 
@@ -631,6 +670,7 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('button,li[data-s],img[data-ph]');if(!t)return;
  if(t.dataset.me!=null){setMe(t.dataset.me);return}
  if(t.dataset.pick){picker();return}
+ if(t.dataset.mate){mateTap(t.dataset.mate);return}
  if(t.dataset.p)setProf(t.dataset.p);
  else if(t.dataset.nav){if(t.dataset.nav==='cook'&&view==='cook'){cookSel=null;store.set('cookSel',null)}go(t.dataset.nav)}
  else if(t.dataset.d){dayId=t.dataset.d;store.set('day',dayId);renderDay()}
@@ -656,6 +696,7 @@ document.addEventListener('change',e=>{
  if(i!=null){got[i]=e.target.checked;store.set('got',got);document.querySelectorAll(`[data-g="${i}"]`).forEach(x=>{x.checked=e.target.checked;x.closest('.it').classList.toggle('got',e.target.checked)});
   const el=$('#gotn');if(el)el.textContent=`${D.shop.filter((r,j)=>got[j]).length} of ${D.shop.length} ticked`}
  if(e.target.id==='pfile'&&e.target.files[0]){addPhoto(e.target.files[0]);e.target.value=''}
+ if(e.target.id==='tfile'&&e.target.files[0]){addTeamPhoto(e.target.files[0]);e.target.value=''}
 });
 document.addEventListener('input',e=>{if(e.target.id==='myname'){me=e.target.value.trim().slice(0,40);store.set('name',me)}if(e.target.id==='q')renderShop()});
 document.addEventListener('focusout',e=>{if(e.target.id==='myname'&&view==='cook'&&cookSel)renderCook()});
