@@ -33,9 +33,9 @@ header{background:var(--top);color:var(--snow);position:relative;overflow:hidden
 body:not([data-view=home]) header .in{padding-bottom:40px}body:not([data-view=home]) header p{display:none}body:not([data-view=home]) header h1{font-size:24px}
 header svg{position:absolute;inset:auto 0 -1px 0;width:100%;height:48px;pointer-events:none}
 header .in{position:relative;max-width:760px;margin:0 auto;padding-bottom:58px}
-header h1{font-size:clamp(28px,6vw,38px)}header h1.brand{position:relative;display:flex;align-items:center;justify-content:center;min-height:100px;padding:0 4px 0 112px;text-align:center}header h1.brand img{position:absolute;left:0;top:50%;transform:translateY(-50%);width:100px;height:100px;border-radius:22%;box-shadow:0 2px 8px rgb(0 0 0/.3);background:#fff;object-fit:cover}
+header h1{font-size:clamp(28px,6vw,38px)}header h1.brand{position:relative;text-align:center;font-size:27px}header h1.brand img{position:absolute;z-index:2;left:-8px;top:-8px;width:96px;height:96px;border-radius:22%;box-shadow:0 2px 8px rgb(0 0 0/.3);background:#fff;object-fit:cover}
 header p{margin:4px 0 0;color:#b9cde0;font-size:14px}
-.who{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:10px 0 0;scrollbar-width:none}.who button{flex-shrink:0;white-space:nowrap;min-height:36px!important;padding:0 12px!important;font-size:14px!important}
+.who{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:10px 0 0 92px;scrollbar-width:none}.who button{flex-shrink:0;white-space:nowrap;min-height:36px!important;padding:0 12px!important;font-size:14px!important}
 .who button{border:1.5px solid #4f7299;background:transparent;color:#fff;border-radius:999px;padding:0 14px;min-height:40px;font-size:15px}
 .who button[aria-pressed=true]{background:#fff;color:var(--top);border-color:#fff;font-weight:600}
 main{max-width:760px;margin:0 auto;padding:4px 16px 110px;position:relative}
@@ -325,7 +325,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.40';
+const APPV='2026-12-20.41';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
