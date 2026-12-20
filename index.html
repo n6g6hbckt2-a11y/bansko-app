@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.58';
+const APPV='2026-12-20.59';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -546,7 +546,7 @@ function renderCook(){
   ${live?'':`<p class="msg err" id="offline">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting so picks can be shared…'}</p>`}</div>`;
  for(const kind of['Dinner','Breakfast','Packed lunch']){
   const MK=M.filter(m=>m.kind===kind),fid='mf-'+kind[0],mineHere=MK.some(m=>m.id===mine);
-  h+=`<details class="fold" id="${fid}"${mfOpen.has(fid)?' open':''}><summary><span>${kind==='Packed lunch'?'Packed lunches':kind+'s'}${mineHere?' <span class="tag mine" style="font-size:12px">Yours</span>':''}</span></summary><div class="body">${kind==='Packed lunch'?'<p class="dim" style="margin:0 0 6px;font-size:14px">Made at the chalet each ski morning.</p>':''}<div class="list">`;
+  h+=`<details class="fold" id="${fid}"${mfOpen.has(fid)?' open':''}><summary><span>${kind==='Packed lunch'?'Packed lunches':kind+'s'} <span class="dim" style="font-weight:400;font-size:15px">${(u=>u?u+' of '+MK.length+' unallocated':'all '+MK.length+' allocated')(MK.filter(m=>!leadOf(m.id,sheetLead(m))).length)}</span>${mineHere?' <span class="tag mine" style="font-size:12px">Yours</span>':''}</span></summary><div class="body">${kind==='Packed lunch'?'<p class="dim" style="margin:0 0 6px;font-size:14px">Made at the chalet each ski morning.</p>':''}<div class="list">`;
   h+=M.filter(m=>m.kind===kind).map(m=>{const n=leadOf(m.id,sheetLead(m));const isMine=m.id===mine;
    return `<button type="button" class="item" data-meal="${m.id}"><span><b>${esc(m.day.label)}: ${esc(m.title)}</b><small>${m.out?(n?'Organiser: '+esc(n):'Eating out · nobody organising yet'):n?'Cook: '+esc(n):'Nobody leading yet'}</small></span>${m.out?`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':'Eating out'}</span>`:`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':n?'Taken':'Free'}</span>`}</button>`}).join('');
   h+=`</div></div></details>`;}
