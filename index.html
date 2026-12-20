@@ -244,6 +244,7 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
   <div class="card tot" id="tot"></div>
   <input type="search" id="q" placeholder="Find an item, like cheese or milk" aria-label="Find an item" style="margin-bottom:12px">
   <div id="shopBox"></div>
+  <div class="card" id="ordChg"></div>
   <p class="foot">Everything comes in one eBag order. "See on eBag" opens a search so you can see what's available. Ticks are saved on this phone only, and most prices are estimates.</p>
  </section>
 
@@ -325,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.43';
+const APPV='2026-12-20.44';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -455,7 +456,25 @@ function renderShop(){
   if(!rows.length)return'';
   const sum=D.shop.filter(r=>r[0]===si).reduce((a,r)=>a+r[4],0);
   return `<details class="sh" ${q?'open':''}><summary><b>${esc(s)}</b><span>${eur(sum)}<br>${rows.length} items</span></summary><div class="items">${rows.map(([r,i])=>shopRow(r,i)).join('')}</div></details>`}).join('')||'<p class="empty">Nothing matches that.</p>';
+ renderOrdChg();
 }
+
+function renderOrdChg(){const keepT=$('#otext')?$('#otext').value:'';const keepW=$('#owhich')?$('#owhich').value:'drinks';
+ const mine=sugs.filter(x=>x.meal==='drinks'||x.meal==='shop').sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+ $('#ordChg').innerHTML=`<h3>Change the order</h3><p class="dim" style="margin:2px 0 0">Want more beer, a different wine, or something added or taken off? Ask here. Phil and Claude update the list, and the reply shows below.</p>
+ ${me?'':nameBox()}
+ <div class="row2"><div><label class="f" for="owhich">Which part</label><select id="owhich"><option value="drinks">Drinks</option><option value="shop">Other shopping</option></select></div>
+ <div><label class="f" for="otype">Change</label><select id="otype"><option>More of something</option><option>Less of something</option><option>Add something</option><option>Remove something</option><option>Swap for something else</option></select></div></div>
+ <label class="f" for="otext">What exactly</label><textarea id="otext" placeholder="Another 24 beers, and swap the rakia for gin"></textarea>
+ <button type="button" class="btn" id="osend">Send</button><div class="msg" id="omsg"></div>
+ ${mine.length?`<div class="sec">Asked so far</div>${mine.map(x=>`<div class="sug"><div><b>${x.meal==='drinks'?'Drinks':'Shopping'}: ${esc(x.type)}</b> · ${esc(x.name||'Someone')} · <span class="dim">${esc(when(x.at))}</span> <span class="status ${x.status==='done'||x.status==='accepted'?'ok':''}">${esc(x.status||'new')}</span></div><div>${esc(x.text)}</div>${x.reply?`<div class="reply" style="white-space:pre-line"><b>Reply:</b> ${esc(x.reply)}</div>`:''}</div>`).join('')}`:''}`;
+ $('#otext').value=keepT;$('#owhich').value=keepW}
+async function sendOrd(){const t=$('#otext').value.trim(),m=$('#omsg');
+ if(!me){picker();return}
+ if(!t){m.textContent='Say what you\u2019d like changed.';m.className='msg err';return}
+ const btn=$('#osend');btn.disabled=true;
+ try{apply(await API('addSuggestion',{meal:$('#owhich').value,type:$('#otype').value,text:t.slice(0,2000),link:'',name:me}));$('#otext').value='';renderOrdChg();$('#omsg').textContent='Sent. Thanks!';$('#omsg').className='msg'}
+ catch(e){m.textContent=errMsg(e);m.className='msg err';btn.disabled=false}}
 
 // ---------- My meal ----------
 let cookSel=store.get('cookSel',null);
@@ -848,6 +867,7 @@ document.addEventListener('click',e=>{
  else if(t.dataset.ph)bigPhoto(t.dataset.ph);
  else if(t.id==='padd2')addPerson();
  else if(t.id==='cadd')addCost();
+ else if(t.id==='osend')sendOrd();
  else if(t.id==='pyadd')addPay();
  else if(t.dataset.payfill){const [a,b,x]=t.dataset.payfill.split('|');$('#pyfrom').value=a;$('#pyto').value=b;$('#pyamt').value=x;$('#payFold').open=true;$('#payFold').scrollIntoView({behavior:'smooth',block:'center'})}
  else if(t.dataset.sh){const sh=t.dataset.sh;document.querySelectorAll('#cshare input').forEach(x=>{if(sh==='hh'){if(x.dataset.hh===t.dataset.hh)x.checked=true}else x.checked=sh==='all'||x.dataset.kind===sh})}
