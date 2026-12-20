@@ -207,7 +207,6 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
  </svg>
  <div class="in">
   <h1 class="brand"><img src="icon-180.png" alt="" width="44" height="44">Piste Artists</h1>
-  <p style="text-align:center">Bansko · ski Mon 15 to Sat 20 Feb 2027 · 15 of us · all food nut-free</p>
   <div class="who" id="who" role="group" aria-label="Show it for"><span style="align-self:center;color:#b9cde0;font-size:14px;white-space:nowrap;flex-shrink:0">Show for:</span>
    <button type="button" data-p="all">Everyone</button>
    <button type="button" data-p="veg">Veggie</button>
@@ -326,7 +325,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.37';
+const APPV='2026-12-20.38';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
