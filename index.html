@@ -319,7 +319,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.22';
+const APPV='2026-12-20.23';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -720,9 +720,9 @@ function payHTML(){const P=D.payments;if(!P)return'';const cur=v=>P.cur+v.toLoca
  if(r)h+=`<div class="sumtop" style="font-size:24px;margin-top:6px">${r[2]>0.005?'Your family owes '+cur(r[2]):'Your family is paid up'}</div><div class="dim">${r[2]>0.005?esc(P.dueWhat)+'. ':''}Paid so far: ${cur(r[1])}</div>`;
  const tp=P.rows.reduce((a,x)=>a+x[1],0),td=P.rows.reduce((a,x)=>a+x[2],0);
  const F=D.forecast,fv=n=>{if(F&&F.final&&F.final[n]!=null)return F.final[n];const r=F&&F.rows.find(x=>x[0]===n);return r?r.slice(1).reduce((a,b)=>a+b,0):0},tf=P.rows.reduce((a,x)=>a+fv(x[0]),0);
- h+=`<div class="pay" style="margin-top:10px"><div class="h">Family</div><div class="h r">Paid</div><div class="h r">Still due</div><div class="h r">Forecast</div>`+
+ h+=`<div class="pay" style="margin-top:10px"><div class="h">Family</div><div class="h r">Paid</div><div class="h r">Still due</div><div class="h r">Further costs</div>`+
   P.rows.map(x=>`<div class="${x[0]===mf?'me':''}">${esc(x[0])}</div><div class="r ${x[0]===mf?'me':''}">${cur(x[1])}</div><div class="r ${x[0]===mf?'me':''}" style="color:${x[2]>0.005?'var(--warn)':'var(--veg)'}">${x[2]>0.005?cur(x[2]):'Paid'}</div><div class="r ${x[0]===mf?'me':''}">${cur(fv(x[0]))}</div>`).join('')+
-  `<div class="tot">Total</div><div class="r tot">${cur(tp)}</div><div class="r tot">${cur(td)}</div><div class="r tot">${cur(tf)}</div></div><p class="dim" style="margin:6px 0 0;font-size:13px">Forecast = the full trip cost per family: chalet and flights, transfers, skiing and food. Breakdown below.</p><p class="dim" style="margin:8px 0 0;font-size:13px">${esc(P.note)}</p>`;
+  `<div class="tot">Total</div><div class="r tot">${cur(tp)}</div><div class="r tot">${cur(td)}</div><div class="r tot">${cur(tf)}</div></div><p class="dim" style="margin:6px 0 0;font-size:13px">Forecast = further costs still to come: transfers, skiing and food. Breakdown below.</p><p class="dim" style="margin:8px 0 0;font-size:13px">${esc(P.note)}</p>`;
  return h}
 
 
@@ -730,7 +730,7 @@ function fcHTML(){const F=D.forecast;if(!F)return'';const cur=v=>F.cur+v.toLocal
  const tot=r=>(F.final&&F.final[r[0]]!=null)?F.final[r[0]]:r.slice(1).reduce((a,b)=>a+b,0),all=F.rows.reduce((a,r)=>a+tot(r),0);
  const colTot=F.cols.map((_,i)=>F.rows.reduce((a,r)=>a+r[i+1],0));
  const mine=F.rows.find(r=>r[0]===mf);
- return `<h3>Forecast: full trip cost</h3>${mine?`<div class="sumtop" style="font-size:24px;margin-top:6px">Your family: ${cur(tot(mine))}</div>`:''}<p class="dim" style="margin:2px 0 8px">${F.cols.map((cn,i)=>F.status?cn+' ('+F.status[i].replace(/^E/,'e').replace(/^C/,'c')+')':cn).join(', ')}.</p>`+
+ return `<h3>Forecast further costs</h3>${mine?`<div class="sumtop" style="font-size:24px;margin-top:6px">Your family: about ${cur(tot(mine))}</div>`:''}<p class="dim" style="margin:2px 0 8px">${F.cols.map((cn,i)=>F.status?cn+' ('+F.status[i].replace(/^E/,'e').replace(/^C/,'c')+')':cn).join(', ')}.</p>`+
   F.rows.map(r=>`<div class="fc ${r[0]===mf?'me':''}"><div class="t"><span>${esc(r[0])}</span><span>${cur(tot(r))}</span></div><div class="b">${F.cols.map((cn,i)=>`<span>${esc(cn)}${F.status&&F.status[i]!=='Confirmed'?' <i style="font-size:11px">est.</i>':''}</span><span>${r[i+1]?cur(r[i+1]):'none'}</span>`).join('')}</div></div>`).join('')+
   `<div class="fc"><div class="t"><span>Everyone</span><span>${cur(all)}</span></div><div class="b">${F.cols.map((cn,i)=>`<span>${esc(cn)}</span><span>${cur(colTot[i])}</span>`).join('')}</div></div><p class="dim" style="margin:8px 0 0;font-size:13px">${esc(F.note)}</p>`}
 
@@ -771,7 +771,7 @@ function renderHome(){
  // money
  const b=myBalance(),tot=costs.reduce((a,c)=>a+(+c.amount||0),0);
  const P=D.payments,pr=P&&P.rows.find(x=>x[0]===myFam()),F=D.forecast,fr=F&&F.rows.find(x=>x[0]===myFam());
- h+=`<div class="card"><h3>Money</h3>${pr?`<div class="kv"><span>Chalet</span><span><b style="color:${pr[2]>0.005?'var(--warn)':'var(--veg)'}">${pr[2]>0.005?'Your family owes '+P.cur+pr[2].toFixed(2):'Paid up'}</b><small>${pr[2]>0.005?esc(P.dueWhat)+' · ':''}paid so far ${P.cur}${pr[1].toFixed(2)}</small></span></div>`:''}${fr?`<div class="kv"><span>Trip total</span><span><b>${F.cur}${((F.final&&F.final[fr[0]])??fr.slice(1).reduce((a,b)=>a+b,0)).toFixed(2)}</b><small>Forecast full trip cost for your family</small></span></div>`:''}${b!=null&&Math.abs(b)>=0.01?`<div class="money" style="margin-top:6px;color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'Your family is owed '+eur(b):'Your family owes '+eur(-b)}</div>`:b!=null?`<div class="money" style="margin-top:6px">Your family is all square</div>`:''}
+ h+=`<div class="card"><h3>Money</h3>${pr?`<div class="kv"><span>Chalet</span><span><b style="color:${pr[2]>0.005?'var(--warn)':'var(--veg)'}">${pr[2]>0.005?'Your family owes '+P.cur+pr[2].toFixed(2):'Paid up'}</b><small>${pr[2]>0.005?esc(P.dueWhat)+' · ':''}paid so far ${P.cur}${pr[1].toFixed(2)}</small></span></div>`:''}${fr?`<div class="kv"><span>Further costs</span><span><b>${F.cur}${((F.final&&F.final[fr[0]])??fr.slice(1).reduce((a,b)=>a+b,0)).toFixed(2)}</b><small>Forecast: transfers, skiing and food still to come</small></span></div>`:''}${b!=null&&Math.abs(b)>=0.01?`<div class="money" style="margin-top:6px;color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'Your family is owed '+eur(b):'Your family owes '+eur(-b)}</div>`:b!=null?`<div class="money" style="margin-top:6px">Your family is all square</div>`:''}
   <div class="kv"><span>Each adult</span><span><b>${esc(D.budget.perhead[0][1])}</b><small>Skiing, bus and food, estimate</small></span></div>
   <div class="kv"><span>Each child</span><span><b>${esc(D.budget.perhead[1][1])}</b><small>Lessons, skiing, bus and food, estimate</small></span></div>
   ${costs.length?`<div class="kv"><span>Paid so far</span><span><b>${eur(tot)}</b><small>${costs.length} cost${costs.length===1?'':'s'} added</small></span></div>`:''}
