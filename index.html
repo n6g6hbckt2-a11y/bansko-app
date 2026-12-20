@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.57';
+const APPV='2026-12-20.58';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -366,7 +366,7 @@ const noteHTML=(txt,all)=>notes(txt).filter(([k])=>all||SHOW[prof].includes(k)).
 // meals people can lead
 
 // Eating out: the plan sets default nights; anyone can switch a night, stored as a Claims row 'out:<day>' = yes/no.
-const crs=c=>/^starter/i.test(c)?'starter':/^(dessert|cheese)/i.test(c)?'dessert':'main';
+const crs=c=>/starter/i.test(c)?'starter':/dessert|cheese/i.test(c)?'dessert':'main';
 const ORD={starter:0,main:1,dessert:2};
 const rcrs=(P,k)=>{const w=((P.recipes[k]||{}).day||'').split(' ').pop().toLowerCase();return w==='starter'?'starter':w==='dessert'?'dessert':'main'};
 const CN={starter:'Starter',main:'Main',dessert:'Dessert',breakfast:'Breakfast',lunch:'Packed lunch'},CS=['starter','main','dessert'],ALLC=[...CS,'breakfast','lunch'],CPL={starter:'Starters',main:'Mains',dessert:'Desserts',breakfast:'Breakfasts',lunch:'Packed lunches'};
