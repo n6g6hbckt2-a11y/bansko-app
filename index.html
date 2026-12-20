@@ -61,7 +61,7 @@ body:not([data-view=days]):not([data-view=cook]) .who{display:none}
 .hi{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:15px}.hi button{border:0;background:none;color:var(--acc);font-weight:600;min-height:44px;padding:0}
 details.fold{background:var(--card);border-radius:18px;margin:0 0 12px}details.fold>summary{list-style:none;padding:16px;font:600 18px Outfit,system-ui,sans-serif;display:flex;justify-content:space-between;align-items:center;cursor:pointer;min-height:56px}
 details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:'›';font-size:24px;color:var(--mute);transition:transform .2s}details.fold[open]>summary::after{transform:rotate(90deg)}
-details.fold>.body{padding:0 16px 16px}.rfold>summary{gap:10px}details.fold .card{background:var(--bg)}.card details.fold,details.fold details.fold{background:var(--bg);margin:12px 0 0}
+span.mfT{display:inline-block;min-width:162px}details.fold>.body{padding:0 16px 16px}.rfold>summary{gap:10px}details.fold .card{background:var(--bg)}.card details.fold,details.fold details.fold{background:var(--bg);margin:12px 0 0}
 .pay{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 10px;font-size:14px;align-items:baseline}.pay>div{padding:8px 0;border-top:1px solid var(--line)}.pay .h{border-top:0;color:var(--mute);font-size:13px;padding-bottom:2px}.pay .r{text-align:right;font-variant-numeric:tabular-nums}.pay .me{font-weight:700}.pay .tot{font-weight:700;border-top:2px solid var(--line)}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-80px);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgb(0 0 0/.2);z-index:40;transition:transform .15s}
 .crop{position:fixed;inset:0;z-index:35;background:#000;color:#fff;display:grid;grid-template-rows:auto 1fr auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));touch-action:none}
@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.59';
+const APPV='2026-12-20.60';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -546,13 +546,13 @@ function renderCook(){
   ${live?'':`<p class="msg err" id="offline">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting so picks can be shared…'}</p>`}</div>`;
  for(const kind of['Dinner','Breakfast','Packed lunch']){
   const MK=M.filter(m=>m.kind===kind),fid='mf-'+kind[0],mineHere=MK.some(m=>m.id===mine);
-  h+=`<details class="fold" id="${fid}"${mfOpen.has(fid)?' open':''}><summary><span>${kind==='Packed lunch'?'Packed lunches':kind+'s'} <span class="dim" style="font-weight:400;font-size:15px">${(u=>u?u+' of '+MK.length+' unallocated':'all '+MK.length+' allocated')(MK.filter(m=>!leadOf(m.id,sheetLead(m))).length)}</span>${mineHere?' <span class="tag mine" style="font-size:12px">Yours</span>':''}</span></summary><div class="body">${kind==='Packed lunch'?'<p class="dim" style="margin:0 0 6px;font-size:14px">Made at the chalet each ski morning.</p>':''}<div class="list">`;
+  h+=`<details class="fold" id="${fid}"${mfOpen.has(fid)?' open':''}><summary><span><span class="mfT">${kind==='Packed lunch'?'Packed lunches':kind+'s'}</span><span class="dim" style="font-weight:400;font-size:15px">${(u=>u?u+' of '+MK.length+' unallocated':'all '+MK.length+' allocated')(MK.filter(m=>!leadOf(m.id,sheetLead(m))).length)}</span>${mineHere?' <span class="tag mine" style="font-size:12px">Yours</span>':''}</span></summary><div class="body">${kind==='Packed lunch'?'<p class="dim" style="margin:0 0 6px;font-size:14px">Made at the chalet each ski morning.</p>':''}<div class="list">`;
   h+=M.filter(m=>m.kind===kind).map(m=>{const n=leadOf(m.id,sheetLead(m));const isMine=m.id===mine;
    return `<button type="button" class="item" data-meal="${m.id}"><span><b>${esc(m.day.label)}: ${esc(m.title)}</b><small>${m.out?(n?'Organiser: '+esc(n):'Eating out · nobody organising yet'):n?'Cook: '+esc(n):'Nobody leading yet'}</small></span>${m.out?`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':'Eating out'}</span>`:`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':n?'Taken':'Free'}</span>`}</button>`}).join('');
   h+=`</div></div></details>`;}
   if(RAW.courses){
    const nres=ALLC.reduce((a,c)=>a+reserveKeys(c).length,0);
-   h+=`<details class="fold" id="mf-R"${mfOpen.has('mf-R')?' open':''}><summary><span>In reserve <span class="dim" style="font-weight:400">(${nres})</span></span></summary><div class="body"><p class="dim" style="margin:0 0 6px;font-size:14px">Ready-to-go dishes with recipes and shopping, not on any day yet. Open one to put it on a day. Nothing here is bought until it's on a day.</p>`;
+   h+=`<details class="fold" id="mf-R"${mfOpen.has('mf-R')?' open':''}><summary><span><span class="mfT">In reserve</span><span class="dim" style="font-weight:400;font-size:15px">${nres} ready to use</span></span></summary><div class="body"><p class="dim" style="margin:0 0 6px;font-size:14px">Ready-to-go dishes with recipes and shopping, not on any day yet. Open one to put it on a day. Nothing here is bought until it's on a day.</p>`;
    for(const c of ALLC){const R=reserveKeys(c);
     h+=`<details class="fold" id="mf-R${c}"${mfOpen.has('mf-R'+c)?' open':''}><summary><span>${CPL[c]} <span class="dim" style="font-weight:400">(${R.length})</span></span></summary><div class="body"><div class="list">`+(R.length?R.map(k=>{const r=RAW.courses[k];return `<button type="button" class="item" data-meal="res:${k}"><span><b>${esc(r.title)}</b><small>${r.by?'Prepared by '+esc(r.by):'From the original menu'}</small></span><span class="tag">Reserve</span></button>`}).join(''):`<p class="empty">No ${CPL[c].toLowerCase()} in reserve.</p>`)+`</div></div></details>`}
    h+=`</div></details>`;
