@@ -304,10 +304,10 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
 
 <nav class="tabs" aria-label="Sections">
  <button type="button" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Home</button>
+ <button type="button" data-nav="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.2c3.3-.8 6.5 1.4 6.5 5.8"/></svg>Team</button>
  <button type="button" data-nav="days"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Days</button>
  <button type="button" data-nav="ski"><svg viewBox="0 0 24 24"><path d="M3 20 21 6M8 21l13-10"/><circle cx="15" cy="4" r="1.6"/></svg>Ski</button>
  <button type="button" data-nav="cook"><svg viewBox="0 0 24 24"><path d="M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5Z"/><path d="M9 7c0-2 1-3 3-4M13 7c0-1.5.8-2.5 2-3"/></svg>Meals</button>
- <button type="button" data-nav="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.2c3.3-.8 6.5 1.4 6.5 5.8"/></svg>Team</button>
  <button type="button" data-nav="costs"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5a4 4 0 1 0 0 7M7.5 11h6M7.5 13.5h6"/></svg>Costs</button>
  <button type="button" data-nav="photos"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></svg>Photos</button>
 </nav>
@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.51';
+const APPV='2026-12-20.52';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
