@@ -306,7 +306,7 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
  <button type="button" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Home</button>
  <button type="button" data-nav="days"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Days</button>
  <button type="button" data-nav="ski"><svg viewBox="0 0 24 24"><path d="M3 20 21 6M8 21l13-10"/><circle cx="15" cy="4" r="1.6"/></svg>Ski</button>
- <button type="button" data-nav="cook"><svg viewBox="0 0 24 24"><path d="M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5Z"/><path d="M9 7c0-2 1-3 3-4M13 7c0-1.5.8-2.5 2-3"/></svg>My meal</button>
+ <button type="button" data-nav="cook"><svg viewBox="0 0 24 24"><path d="M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5Z"/><path d="M9 7c0-2 1-3 3-4M13 7c0-1.5.8-2.5 2-3"/></svg>Meals</button>
  <button type="button" data-nav="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.2c3.3-.8 6.5 1.4 6.5 5.8"/></svg>Team</button>
  <button type="button" data-nav="costs"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5a4 4 0 1 0 0 7M7.5 11h6M7.5 13.5h6"/></svg>Costs</button>
  <button type="button" data-nav="photos"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></svg>Photos</button>
@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.47';
+const APPV='2026-12-20.48';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -411,7 +411,7 @@ function renderDay(){
  h+=`</dl>`;
  if(d.ski!==false){h+=`<div class="sec">Skiing <span class="status">plan, not booked</span></div>`+D.ski.day.map(([t,x])=>`<div class="tline"><span>${esc(t)}</span><span>${esc(x)}</span></div>`).join('')+((D.ski.adultDays||[]).includes(d.id)?`<div class="tline"><span>9:00 to 11:00</span><span>Adults\u2019 lesson (same start as the kids)</span></div>`:'')}
  if(outOf(d)){h+=`<div class="sec">Evening</div><p style="margin:4px 0"><b>Eating out</b> tonight.</p>${orgLine(d)}${outToggle(d)}`}
- else if(d.eatOut){h+=`<div class="sec">Evening</div><p style="margin:4px 0"><b>Cooking in</b>, dish not picked yet.</p><p class="dim" style="margin:0 0 4px;font-size:14px">Open this dinner in My meal, say you'll lead it and pick or suggest a dish. Claude adds the recipe and shopping list.</p>${leadLine(d.id+'-d',d.dLead)}${outToggle(d)}`}
+ else if(d.eatOut){h+=`<div class="sec">Evening</div><p style="margin:4px 0"><b>Cooking in</b>, dish not picked yet.</p><p class="dim" style="margin:0 0 4px;font-size:14px">Open this dinner in Meals, say you'll lead it and pick or suggest a dish. Claude adds the recipe and shopping list.</p>${leadLine(d.id+'-d',d.dLead)}${outToggle(d)}`}
  else if(d.main){
   h+=`<div class="sec">Evening</div><dl style="margin:0">`;
   h+=mealRow('Nibbles',d.nibbles==='As Monday'?D.days.find(x=>x.id==='mon').nibbles:d.nibbles,'');
@@ -493,7 +493,7 @@ function renderCook(){
  const M=meals(),mine=mineId();
  const sel=cookSel&&M.find(m=>m.id===cookSel);
  if(sel){renderMeal(sel);return}
- let h=`<h2 class="lt">My meal</h2><div style="display:flex;gap:8px;margin:0 0 12px"><button type="button" class="btn" data-nav="shop" style="flex:1;margin:0">🛒 Shopping list</button><button type="button" class="btn ghost" data-nav="drinks" style="flex:1;margin:0">🍷 Drinks</button></div><div class="card"><p style="margin:0 0 4px">Pick the meal you're leading. You'll get its recipe and shopping list, and you can suggest changes for Phil and Claude to look into. Open a dinner to switch it to eating out.</p>${me?'':nameBox()}
+ let h=`<h2 class="lt">Meals</h2><div style="display:flex;gap:8px;margin:0 0 12px"><button type="button" class="btn" data-nav="shop" style="flex:1;margin:0">🛒 Shopping list</button><button type="button" class="btn ghost" data-nav="drinks" style="flex:1;margin:0">🍷 Drinks</button></div><div class="card"><p style="margin:0 0 4px">Pick the meal you're leading. You'll get its recipe and shopping list, and you can suggest changes for Phil and Claude to look into. Open a dinner to switch it to eating out.</p>${me?'':nameBox()}
   ${live?'':`<p class="msg err" id="offline">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting so picks can be shared…'}</p>`}</div>`;
  for(const kind of['Dinner','Breakfast','Packed lunch']){
   h+=`<div class="sec">${kind==='Packed lunch'?'Packed lunches (made at the chalet each ski morning)':kind+'s'}</div><div class="list">`;
