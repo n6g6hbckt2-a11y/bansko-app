@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.48';
+const APPV='2026-12-20.49';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -513,11 +513,12 @@ function renderMeal(m){
  if(m.kind==='Dinner'){const d=m.day;
   if(outOf(d)||d.eatOut){h+=`<div class="card"><p style="margin:0 0 4px"><b>${outOf(d)?'Eating out tonight':'Cooking in, dish not picked yet'}</b></p>${outOf(d)?'<p class="dim" style="margin:0 0 4px;font-size:14px">The organiser picks the place, books a table for 15 (say there are nut allergies) and tells everyone the time.</p>':'<p class="dim" style="margin:0;font-size:14px">Pick or suggest a dish below and Claude adds the recipe and shopping list.</p>'}${outToggle(d)}</div>`}else{
   h+=`<div class="card"><dl style="margin:0">${mealRow('Nibbles',d.nibbles==='As Monday'?D.days.find(x=>x.id==='mon').nibbles:d.nibbles,'')}${mealRow('Starter',d.starter,'')}${mealRow('Main',d.main,d.veg)}${mealRow('Dessert',d.dessert,'')}</dl>${noteHTML(d.notes,true)}</div>`;
-  h+=d.recipes.map(recipeHTML).join('');}
+  h+=d.recipes.filter(k=>D.recipes[k]).map(recipeHTML).join('');}
  }else if(m.kind==='Packed lunch'){
   h+=`<div class="card"><p style="margin:0 0 6px">Make up everyone's packed lunch in the morning, ready to take up the mountain.</p><dl style="margin:0">${mealRow('Each bag',D.lunch.text,D.lunch.veg)}</dl>${noteHTML(D.lunch.notes,true)}</div>`;
  }else{
   h+=`<div class="card">${mealRow('Breakfast',m.day.breakfast,m.day.bVeg)}${notes(m.day.notes).filter(([k,t])=>/breakfast|wrap|toastie|omelette|roll|tortilla/i.test(t)).map(([k,t])=>`<div class="note ${k}"><b>${LABEL[k]}</b>${esc(t)}</div>`).join('')}</div>`;
+  h+=(m.day.bRecipes||[]).filter(k=>D.recipes[k]).map(recipeHTML).join('');
   if(m.day.id==='wed')h+=recipeHTML('pancakes');
  }
  if(m.sec>=0){const rows=D.shop.map((r,i)=>[r,i]).filter(([r])=>r[0]===m.sec);
