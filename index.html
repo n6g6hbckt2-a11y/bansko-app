@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.34';
+const APPV='2026-12-20.35';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -630,10 +630,9 @@ function bookedHTML(){const K=D.booked;if(!K)return'';const [fl,a1,p1,p2]=K.tota
  return `<div class="card"><div class="dim">Flights and chalet</div><span class="big-n">${gbp(K.htotals[2])}</span><p class="dim" style="margin:6px 0 0">${esc(K.note)}</p>
  <div class="cost"><span class="big">Flights</span><span class="amt">${gbp(fl)}</span><span class="dim">12 people. The Levens and Wellers' flights aren't included.</span></div>
  <div class="cost"><span class="big">Chalet, two payments</span><span class="amt">${gbp(K.chalet)}</span><span class="dim">All 15, ${gbp(K.chalet/15)} a head</span></div>
- <div class="sec">By family</div><div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr><th style="text-align:left">Family</th><th>1st payment</th><th>2nd payment</th><th>Overall</th><th>Change</th></tr></thead><tbody>
- ${K.households.map(([h,a,b,c,d])=>`<tr><td><b>${esc(h)}</b></td><td>${gbp(a)}</td><td>${gbp(b)}</td><td><b>${gbp(c)}</b></td><td>${chg(d)}</td></tr>`).join('')}
- <tr><td><b>Totals</b></td><td>${gbp(K.htotals[0])}</td><td>${gbp(K.htotals[1])}</td><td><b>${gbp(K.htotals[2])}</b></td><td></td></tr></tbody></table></div>
- <p class="dim" style="margin:6px 0 0">Change is against the previous 12-person option.</p>
+ <div class="sec">By family</div><div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr><th style="text-align:left">Family</th><th>1st payment</th><th>2nd payment</th><th>Overall</th></tr></thead><tbody>
+ ${K.households.map(([h,a,b,c,d])=>`<tr><td><b>${esc(h)}</b></td><td>${gbp(a)}</td><td>${gbp(b)}</td><td><b>${gbp(c)}</b></td></tr>`).join('')}
+ <tr><td><b>Totals</b></td><td>${gbp(K.htotals[0])}</td><td>${gbp(K.htotals[1])}</td><td><b>${gbp(K.htotals[2])}</b></td></tr></tbody></table></div>
  <details style="margin-top:10px"><summary class="chip" style="list-style:none">Each person</summary><div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse;font-size:15px;margin-top:8px"><thead><tr><th style="text-align:left">Name</th><th>Flight</th><th>Chalet 1</th><th>1st payment</th><th>2nd payment</th></tr></thead><tbody>
  ${K.people.map(([n,f,x,y,z])=>`<tr><td>${esc(n)}</td><td>${gbp(f)}</td><td>${gbp(x)}</td><td>${gbp(y)}</td><td>${gbp(z)}</td></tr>`).join('')}
  <tr><td><b>Totals</b></td><td>${gbp(fl)}</td><td>${gbp(a1)}</td><td>${gbp(p1)}</td><td>${gbp(p2)}</td></tr></tbody></table></div></details></div>
