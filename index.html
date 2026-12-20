@@ -62,7 +62,7 @@ body:not([data-view=days]):not([data-view=cook]) .who{display:none}
 details.fold{background:var(--card);border-radius:18px;margin:0 0 12px}details.fold>summary{list-style:none;padding:16px;font:600 18px Outfit,system-ui,sans-serif;display:flex;justify-content:space-between;align-items:center;cursor:pointer;min-height:56px}
 details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:'›';font-size:24px;color:var(--mute);transition:transform .2s}details.fold[open]>summary::after{transform:rotate(90deg)}
 details.fold>.body{padding:0 16px 16px}details.fold .card{background:var(--bg)}
-.pay{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:baseline}.pay>div{padding:8px 0;border-top:1px solid var(--line)}.pay .h{border-top:0;color:var(--mute);font-size:13px;padding-bottom:2px}.pay .r{text-align:right;font-variant-numeric:tabular-nums}.pay .me{font-weight:700}.pay .tot{font-weight:700;border-top:2px solid var(--line)}
+.pay{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 10px;font-size:14px;align-items:baseline}.pay>div{padding:8px 0;border-top:1px solid var(--line)}.pay .h{border-top:0;color:var(--mute);font-size:13px;padding-bottom:2px}.pay .r{text-align:right;font-variant-numeric:tabular-nums}.pay .me{font-weight:700}.pay .tot{font-weight:700;border-top:2px solid var(--line)}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-80px);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgb(0 0 0/.2);z-index:40;transition:transform .15s}
 .crop{position:fixed;inset:0;z-index:35;background:#000;color:#fff;display:grid;grid-template-rows:auto 1fr auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));touch-action:none}
 .crop .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.crop .top b{font-size:17px}
@@ -72,6 +72,7 @@ details.fold>.body{padding:0 16px 16px}details.fold .card{background:var(--bg)}
 .crop .asp button{border:1.5px solid #555;background:none;color:#fff;border-radius:999px;min-height:36px;padding:0 12px;font-size:14px}.crop .asp button[aria-pressed=true]{background:#fff;color:#000}
 .crop .row{display:flex;gap:8px}.crop .row button{flex:1;min-height:48px;border-radius:999px;border:0;font-weight:600;font-size:16px}
 .faces{display:flex;align-items:center;margin:8px 0 2px}.faces .av{width:44px;height:44px;border-radius:50%;margin-left:-10px;border:2.5px solid var(--card);background:var(--bg);display:grid;place-items:center;overflow:hidden;font:700 16px Outfit,system-ui,sans-serif;color:var(--mute);flex-shrink:0}.faces .av:first-child{margin-left:0}.faces .av img{width:100%;height:100%;object-fit:cover}.teamcard{width:100%;text-align:left;border:0;font:inherit;color:inherit;cursor:pointer}
+.fc{border-top:1px solid var(--line);padding:10px 0}.fc:first-of-type{border-top:0}.fc .t{display:flex;justify-content:space-between;gap:10px;font-weight:600}.fc .b{display:grid;grid-template-columns:1fr auto;gap:0 12px;font-size:13px;color:var(--mute);margin-top:2px}.fc .b span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}.fc.me{background:var(--bg);margin:0 -10px;padding:10px;border-radius:12px;border-top:0}
 .sumtop{font:700 30px/1.1 Outfit,system-ui,sans-serif;margin:4px 0 2px}
 
 .days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:none}
@@ -248,6 +249,7 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
  <section class="view" id="v-costs">
   <h2>Costs</h2>
   <div class="card" id="payBox"></div>
+  <div class="card" id="fcBox"></div>
   <div class="card"><h3>Shared costs added in the app</h3><div id="myBal"></div><div id="balBox"></div></div>
   <details class="fold" id="addFold"><summary>Add a cost</summary><div class="body">
    <label class="f" for="cwhat">What was it</label><input type="text" id="cwhat" placeholder="Chalet deposit">
@@ -314,7 +316,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.9';
+const APPV='2026-12-20.10';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -619,7 +621,7 @@ function renderShq(){const hh=[...new Set(people.map(p=>p.household).filter(Bool
  $('#shq').innerHTML=`<button type="button" class="chip small" data-sh="all">Everyone</button><button type="button" class="chip small" data-sh="adult">Adults</button><button type="button" class="chip small" data-sh="child">Kids</button>`+hh.map(h=>`<button type="button" class="chip small" data-sh="hh" data-hh="${esc(h)}">${esc(h)}</button>`).join('')+`<button type="button" class="chip small" data-sh="none">Clear</button>`}
 function renderCosts(){
  renderBudget();
- $('#payBox').innerHTML=payHTML();$('#payBox').classList.toggle('hide',!D.payments);
+ $('#payBox').innerHTML=payHTML();$('#fcBox').innerHTML=fcHTML();$('#fcBox').classList.toggle('hide',!D.forecast);$('#payBox').classList.toggle('hide',!D.payments);
  people=[...people].sort((a,b)=>(a.order??99)-(b.order??99)||(a.kind>b.kind?1:a.kind<b.kind?-1:0)||a.name.localeCompare(b.name));
  $('#roster').innerHTML=people.length?people.map(p=>`<span class="pchk">${esc(p.name)}<span class="dim">${p.kind==='child'?'child':''}</span></span>`).join('')+`<span class="dim" style="align-self:center">${people.filter(p=>p.kind!=='child').length} adults, ${people.filter(p=>p.kind==='child').length} kids</span>`:'<span class="dim">Nobody added yet.</span>';
  shareBoxes();renderShq();
@@ -684,13 +686,23 @@ function mateTap(pid){const p=people.find(x=>x.id===pid);if(!p)return;const mf=m
 // ---------- Paid so far (from Phil's cost sheet) ----------
 function payHTML(){const P=D.payments;if(!P)return'';const cur=v=>P.cur+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
  const mf=myFam();const r=P.rows.find(x=>x[0]===mf);
- let h=`<h3>Chalet and flights</h3>`;
+ let h=`<h3>Payments</h3>`;
  if(r)h+=`<div class="sumtop" style="font-size:24px;margin-top:6px">${r[2]>0.005?'Your family owes '+cur(r[2]):'Your family is paid up'}</div><div class="dim">${r[2]>0.005?esc(P.dueWhat)+'. ':''}Paid so far: ${cur(r[1])}</div>`;
  const tp=P.rows.reduce((a,x)=>a+x[1],0),td=P.rows.reduce((a,x)=>a+x[2],0);
- h+=`<div class="pay" style="margin-top:10px"><div class="h">Family</div><div class="h r">Paid</div><div class="h r">Still due</div>`+
-  P.rows.map(x=>`<div class="${x[0]===mf?'me':''}">${esc(x[0])}</div><div class="r ${x[0]===mf?'me':''}">${cur(x[1])}</div><div class="r ${x[0]===mf?'me':''}" style="color:${x[2]>0.005?'var(--warn)':'var(--veg)'}">${x[2]>0.005?cur(x[2]):'Paid'}</div>`).join('')+
-  `<div class="tot">Total</div><div class="r tot">${cur(tp)}</div><div class="r tot">${cur(td)}</div></div><p class="dim" style="margin:8px 0 0;font-size:13px">${esc(P.note)}</p>`;
+ const F=D.forecast,fv=n=>{const r=F&&F.rows.find(x=>x[0]===n);return r?r.slice(1).reduce((a,b)=>a+b,0):0},tf=P.rows.reduce((a,x)=>a+fv(x[0]),0);
+ h+=`<div class="pay" style="margin-top:10px"><div class="h">Family</div><div class="h r">Paid</div><div class="h r">Still due</div><div class="h r">Forecast</div>`+
+  P.rows.map(x=>`<div class="${x[0]===mf?'me':''}">${esc(x[0])}</div><div class="r ${x[0]===mf?'me':''}">${cur(x[1])}</div><div class="r ${x[0]===mf?'me':''}" style="color:${x[2]>0.005?'var(--warn)':'var(--veg)'}">${x[2]>0.005?cur(x[2]):'Paid'}</div><div class="r ${x[0]===mf?'me':''}">${cur(fv(x[0]))}</div>`).join('')+
+  `<div class="tot">Total</div><div class="r tot">${cur(tp)}</div><div class="r tot">${cur(td)}</div><div class="r tot">${cur(tf)}</div></div><p class="dim" style="margin:6px 0 0;font-size:13px">Forecast = food, lift passes, equipment, lessons and airport transfers still to come. Breakdown below.</p><p class="dim" style="margin:8px 0 0;font-size:13px">${esc(P.note)}</p>`;
  return h}
+
+
+function fcHTML(){const F=D.forecast;if(!F)return'';const cur=v=>F.cur+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});const mf=myFam();
+ const tot=r=>r.slice(1).reduce((a,b)=>a+b,0),all=F.rows.reduce((a,r)=>a+tot(r),0);
+ const colTot=F.cols.map((_,i)=>F.rows.reduce((a,r)=>a+r[i+1],0));
+ const mine=F.rows.find(r=>r[0]===mf);
+ return `<h3>Forecast: costs still to come</h3>${mine?`<div class="sumtop" style="font-size:24px;margin-top:6px">Your family: about ${cur(tot(mine))}</div>`:''}<p class="dim" style="margin:2px 0 8px">${F.cols.join(', ')}. Not booked or paid yet.</p>`+
+  F.rows.map(r=>`<div class="fc ${r[0]===mf?'me':''}"><div class="t"><span>${esc(r[0])}</span><span>${cur(tot(r))}</span></div><div class="b">${F.cols.map((cn,i)=>`<span>${esc(cn)}</span><span>${r[i+1]?cur(r[i+1]):'not priced'}</span>`).join('')}</div></div>`).join('')+
+  `<div class="fc"><div class="t"><span>Everyone</span><span>${cur(all)}</span></div><div class="b">${F.cols.map((cn,i)=>`<span>${esc(cn)}</span><span>${cur(colTot[i])}</span>`).join('')}</div></div><p class="dim" style="margin:8px 0 0;font-size:13px">${esc(F.note)}</p>`}
 
 // ---------- Home ----------
 function dayOf(td){return D.days.find(x=>x.date===td)}
@@ -728,8 +740,8 @@ function renderHome(){
   <button type="button" class="more" data-nav="ski">Ski bookings ›</button>${free.length?`<button type="button" class="more" data-nav="cook" style="padding-top:0">Pick a meal to cook ›</button>`:''}</div>`}
  // money
  const b=myBalance(),tot=costs.reduce((a,c)=>a+(+c.amount||0),0);
- const P=D.payments,pr=P&&P.rows.find(x=>x[0]===myFam());
- h+=`<div class="card"><h3>Money</h3>${pr?`<div class="kv"><span>Chalet</span><span><b style="color:${pr[2]>0.005?'var(--warn)':'var(--veg)'}">${pr[2]>0.005?'Your family owes '+P.cur+pr[2].toFixed(2):'Paid up'}</b><small>${pr[2]>0.005?esc(P.dueWhat)+' · ':''}paid so far ${P.cur}${pr[1].toFixed(2)}</small></span></div>`:''}${b!=null&&Math.abs(b)>=0.01?`<div class="money" style="margin-top:6px;color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'Your family is owed '+eur(b):'Your family owes '+eur(-b)}</div>`:b!=null?`<div class="money" style="margin-top:6px">Your family is all square</div>`:''}
+ const P=D.payments,pr=P&&P.rows.find(x=>x[0]===myFam()),F=D.forecast,fr=F&&F.rows.find(x=>x[0]===myFam());
+ h+=`<div class="card"><h3>Money</h3>${pr?`<div class="kv"><span>Chalet</span><span><b style="color:${pr[2]>0.005?'var(--warn)':'var(--veg)'}">${pr[2]>0.005?'Your family owes '+P.cur+pr[2].toFixed(2):'Paid up'}</b><small>${pr[2]>0.005?esc(P.dueWhat)+' · ':''}paid so far ${P.cur}${pr[1].toFixed(2)}</small></span></div>`:''}${fr?`<div class="kv"><span>Still to come</span><span><b>about ${F.cur}${fr.slice(1).reduce((a,b)=>a+b,0).toFixed(2)}</b><small>Forecast: food, passes, equipment, lessons, transfers</small></span></div>`:''}${b!=null&&Math.abs(b)>=0.01?`<div class="money" style="margin-top:6px;color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'Your family is owed '+eur(b):'Your family owes '+eur(-b)}</div>`:b!=null?`<div class="money" style="margin-top:6px">Your family is all square</div>`:''}
   <div class="kv"><span>Each adult</span><span><b>${esc(D.budget.perhead[0][1])}</b><small>Skiing, bus and food, estimate</small></span></div>
   <div class="kv"><span>Each child</span><span><b>${esc(D.budget.perhead[1][1])}</b><small>Lessons, skiing, bus and food, estimate</small></span></div>
   ${costs.length?`<div class="kv"><span>Paid so far</span><span><b>${eur(tot)}</b><small>${costs.length} cost${costs.length===1?'':'s'} added</small></span></div>`:''}
