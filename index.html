@@ -316,7 +316,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.14';
+const APPV='2026-12-20.16';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -345,9 +345,17 @@ const notes=txt=>{const out=[],re=/(NUT-FREE|SESAME|VEGGIE|RENNET|KIT):\s*/g;let
 const noteHTML=(txt,all)=>notes(txt).filter(([k])=>all||SHOW[prof].includes(k)).map(([k,t])=>`<div class="note ${k}"><b>${LABEL[k]}</b>${esc(t)}</div>`).join('');
 
 // meals people can lead
+
+// Eating out: the plan sets default nights; anyone can switch a night, stored as a Claims row 'out:<day>' = yes/no.
+const outOf=d=>{const c=claims['out:'+d.id];return c?c.name==='yes':!!d.eatOut};
+const dinnerTitle=d=>outOf(d)?'Eating out':d.eatOut?'Dinner not planned yet':(d.main||'').split('. ')[0].split(', made')[0];
+async function setOut(dayId,val,btn){const c=claims['out:'+dayId];if(btn){btn.disabled=true;btn.textContent='Saving…'}
+ try{if(c)apply(await API('unclaim','out:'+dayId,c.name));apply(await API('claim','out:'+dayId,val?'yes':'no'));render()}
+ catch(e){if(btn){btn.disabled=false;btn.textContent=errMsg(e)}}}
+const outToggle=d=>d.id==='sun'?'':`<button type="button" class="chip" data-out="${d.id}" data-v="${outOf(d)?0:1}">${outOf(d)?'Switch to cooking in':'Switch to eating out'}</button>`;
 function meals(){const m=[];for(const d of D.days){
- if(d.main)m.push({id:d.id+'-d',day:d,kind:'Dinner',title:d.main.split('. ')[0].split(', made')[0],sec:D.sections.indexOf(D.sections.find(s=>s.startsWith(d.label+' dinner')))});
- m.push({id:d.id+'-b',day:d,kind:'Breakfast',title:d.breakfast,sec:5});}
+ if(d.main)m.push({id:d.id+'-d',day:d,kind:'Dinner',out:outOf(d),title:dinnerTitle(d),sec:D.sections.indexOf(D.sections.find(s=>s.startsWith(d.label+' dinner')))});
+ if(d.breakfast)m.push({id:d.id+'-b',day:d,kind:'Breakfast',title:d.breakfast,sec:5});}
  return m}
 const leadOf=(id,sheet)=>claims[id]?.name||sheet||'';
 const mineId=()=>Object.keys(claims).find(k=>me&&claims[k].name===me);
@@ -367,24 +375,26 @@ function renderDay(){
  renderDays();
  const links=`<div><button type="button" class="chip" data-nav="diets">Diets and allergies</button><a class="chip" href="https://www.ebag.bg/en/" target="_blank" rel="noopener">Browse eBag</a></div>`;
  if(dayId==='week'){
-  $('#day').innerHTML=`<div class="dayhead"><h2>The week at a glance</h2></div><div class="card week"><div class="row" style="cursor:default"><b>Sun 14</b><div><span>Travel day: no dinner planned</span><small>Arrive and settle into the chalet</small></div></div>`+D.days.map(d=>{
-   const din=d.main?(prof==='veg'&&d.veg?d.veg:d.main).split('. ')[0]:d.id==='sun'?'No dinner needed: everyone is home':'No dinner planned yet';
-   return `<button type="button" class="row" data-go="${d.id}"><b>${esc(d.label)}</b><div><span>${esc(din)}</span><small>Breakfast: ${esc(prof==='veg'&&d.bVeg?d.bVeg:d.breakfast)}</small></div></button>`}).join('')+`</div>`+links;
+  $('#day').innerHTML=`<div class="dayhead"><h2>The week at a glance</h2></div><div class="card week">`+D.days.map(d=>{
+   const din=outOf(d)?'Eating out':d.eatOut?'Dinner not planned yet (cooking in)':d.main?(prof==='veg'&&d.veg?d.veg:d.main).split('. ')[0]:d.id==='sun'?'No dinner needed: everyone is home':'No dinner planned yet';
+   return `<button type="button" class="row" data-go="${d.id}"><b>${esc(d.label)}</b><div><span>${esc(din)}</span><small>${d.breakfast?'Breakfast: '+esc(prof==='veg'&&d.bVeg?d.bVeg:d.breakfast):'Travel day: arrive and settle in'}</small></div></button>`}).join('')+`</div>`+links;
   return}
  const d=D.days.find(x=>x.id===dayId);
- const late=d.id==='mon'?'First ski day. The 3 late arrivals get in today.':d.id==='sun'?'Going home':'Ski day';
- let h=`<div class="dayhead"><h2>${esc(d.label)} Feb</h2><span>${late}</span></div><div class="card"><div class="sec">Morning</div><dl style="margin:0">`;
+ const late=d.id==='s14'?'Travel day':d.id==='mon'?'First ski day. The 3 late arrivals get in today.':d.id==='sun'?'Going home':'Ski day';
+ let h=`<div class="dayhead"><h2>${esc(d.label)} Feb</h2><span>${late}</span></div><div class="card">${d.breakfast?'<div class="sec">Morning</div>':''}<dl style="margin:0">`;
  h+=mealRow('Breakfast'+(D.breakfastCount?` <span class="dim" style="font-weight:400">for ${D.breakfastCount[d.id]}</span>`:''),d.breakfast,d.bVeg,leadLine(d.id+'-b',d.bLead));
  if(d.lunch||d.id==='mon')h+=mealRow('On the slopes',D.lunch.text,D.lunch.veg);
  h+=`</dl>`;
- if(d.id!=='sun'){h+=`<div class="sec">Skiing <span class="status">plan, not booked</span></div>`+D.ski.day.map(([t,x])=>`<div class="tline"><span>${esc(t)}</span><span>${esc(x)}</span></div>`).join('')+((D.ski.adultDays||[]).includes(d.id)?`<div class="tline"><span>9:00 to 11:00</span><span>Adults\u2019 lesson (same start as the kids)</span></div>`:'')}
- if(d.main){
+ if(d.ski!==false){h+=`<div class="sec">Skiing <span class="status">plan, not booked</span></div>`+D.ski.day.map(([t,x])=>`<div class="tline"><span>${esc(t)}</span><span>${esc(x)}</span></div>`).join('')+((D.ski.adultDays||[]).includes(d.id)?`<div class="tline"><span>9:00 to 11:00</span><span>Adults\u2019 lesson (same start as the kids)</span></div>`:'')}
+ if(outOf(d)){h+=`<div class="sec">Evening</div><p style="margin:4px 0"><b>Eating out</b> tonight.</p>${outToggle(d)}`}
+ else if(d.eatOut){h+=`<div class="sec">Evening</div><p style="margin:4px 0"><b>Cooking in</b>, dish not picked yet.</p><p class="dim" style="margin:0 0 4px;font-size:14px">Open this dinner in My meal, say you'll lead it and pick or suggest a dish. Claude adds the recipe and shopping list.</p>${leadLine(d.id+'-d',d.dLead)}${outToggle(d)}`}
+ else if(d.main){
   h+=`<div class="sec">Evening</div><dl style="margin:0">`;
-  h+=mealRow('Nibbles',d.nibbles==='As Monday'?D.days[0].nibbles:d.nibbles,'');
+  h+=mealRow('Nibbles',d.nibbles==='As Monday'?D.days.find(x=>x.id==='mon').nibbles:d.nibbles,'');
   h+=mealRow('Starter',d.starter,'');
   h+=mealRow('Main',d.main,d.veg,leadLine(d.id+'-d',d.dLead));
   h+=mealRow('Dessert',d.dessert,'');
-  h+=`</dl>`;
+  h+=`</dl>`+outToggle(d);
  }else h+=`<div class="sec">Evening</div><p class="empty" style="margin:4px 0">${d.id==='sun'?'No dinner needed: everyone is home.':'No dinner planned yet.'}</p>`;
  h+=`</div>`;
  const n=noteHTML(d.notes+(d.lunch?' '+D.lunch.notes:''));
@@ -459,8 +469,9 @@ function renderMeal(m){
  else if(!c)h+=`${me?'':nameBox()}<button type="button" class="btn" id="claim" ${live?'':'disabled'}>I'll lead this meal</button>${live?'':`<p class="msg err">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting…'}</p>`}`;
  h+=`<div class="msg" id="cmsg"></div></div>`;
  if(m.kind==='Dinner'){const d=m.day;
-  h+=`<div class="card"><dl style="margin:0">${mealRow('Nibbles',d.nibbles==='As Monday'?D.days[0].nibbles:d.nibbles,'')}${mealRow('Starter',d.starter,'')}${mealRow('Main',d.main,d.veg)}${mealRow('Dessert',d.dessert,'')}</dl>${noteHTML(d.notes,true)}</div>`;
-  h+=d.recipes.map(recipeHTML).join('');
+  if(outOf(d)||d.eatOut){h+=`<div class="card"><p style="margin:0 0 4px"><b>${outOf(d)?'Eating out tonight':'Cooking in, dish not picked yet'}</b></p>${outOf(d)?'':'<p class="dim" style="margin:0;font-size:14px">Pick or suggest a dish below and Claude adds the recipe and shopping list.</p>'}${outToggle(d)}</div>`}else{
+  h+=`<div class="card"><dl style="margin:0">${mealRow('Nibbles',d.nibbles==='As Monday'?D.days.find(x=>x.id==='mon').nibbles:d.nibbles,'')}${mealRow('Starter',d.starter,'')}${mealRow('Main',d.main,d.veg)}${mealRow('Dessert',d.dessert,'')}</dl>${noteHTML(d.notes,true)}</div>`;
+  h+=d.recipes.map(recipeHTML).join('');}
  }else{
   h+=`<div class="card">${mealRow('Breakfast',m.day.breakfast,m.day.bVeg)}${notes(m.day.notes).filter(([k,t])=>/breakfast|wrap|toastie|omelette|roll|tortilla/i.test(t)).map(([k,t])=>`<div class="note ${k}"><b>${LABEL[k]}</b>${esc(t)}</div>`).join('')}</div>`;
   if(m.day.id==='wed')h+=recipeHTML('pancakes');
@@ -716,7 +727,7 @@ function myBalance(){const p=people.find(x=>x.id===myId)||people.find(x=>me&&x.n
 function renderHome(){
  const td=todayStr(),start=new Date('2027-02-14T00:00:00'),now=new Date(),days=Math.ceil((start-now)/864e5);
  const today=dayOf(td),during=!!today||(td>='2027-02-14'&&td<='2027-02-21');
- const d=today||D.days[0];
+ const d=today||D.days.find(x=>x.id==='mon');
  let h=me?`<div class="hi"><span>Hi ${esc(me)}</span><button type="button" data-pick="1">Not you?</button></div>`:`<div class="hi"><span>Welcome</span><button type="button" data-pick="1">Pick your name</button></div>`;
  if(during)h+=`<div class="hero"><div class="n">${today?esc(d.label):'Travel day'}</div><div class="s">${today?'Today in Bansko':'Sun 14 Feb: fly out and settle into the chalet'}</div></div>`;
  else if(days>0)h+=`<div class="hero"><div class="n">${days} day${days===1?'':'s'} to go</div><div class="s">Fly out Sun 14 Feb · ski Mon 15 to Sat 20 · home Sun 21</div></div>`;
@@ -727,14 +738,14 @@ function renderHome(){
  // the day
  const veg=prof==='veg';
  const bl=leadOf(d.id+'-b',d.bLead),dl=leadOf(d.id+'-d',d.dLead);
- const ski=d.id==='sun'?'Going home':`Bus from 8:00 · kids' lessons 9 to 11 and 2 to 4`+((D.ski.adultDays||[]).includes(d.id)?` · adults' lesson 9 to 11`:'');
+ const ski=d.id==='s14'?'Travel day, no skiing':d.id==='sun'?'Going home':`Bus from 8:00 · kids' lessons 9 to 11 and 2 to 4`+((D.ski.adultDays||[]).includes(d.id)?` · adults' lesson 9 to 11`:'');
  h+=`<div class="card"><h3>${today?'Today':'First day, '+esc(d.label)}</h3>
-  <div class="kv"><span>Breakfast</span><span><b>${esc(veg&&d.bVeg?d.bVeg:d.breakfast)}</b><small>${D.breakfastCount?'For '+D.breakfastCount[d.id]+' · ':''}${bl?'Cook: '+esc(bl):'Nobody cooking yet'}</small></span></div>
-  ${d.main?`<div class="kv"><span>Dinner</span><span><b>${esc((veg&&d.veg?d.veg:d.main).split('. ')[0])}</b><small>${dl?'Cook: '+esc(dl):'Nobody cooking yet'}</small></span></div>`:''}
+  ${d.breakfast?`<div class="kv"><span>Breakfast</span><span><b>${esc(veg&&d.bVeg?d.bVeg:d.breakfast)}</b><small>${D.breakfastCount?'For '+D.breakfastCount[d.id]+' · ':''}${bl?'Cook: '+esc(bl):'Nobody cooking yet'}</small></span></div>`:''}
+  ${d.main?`<div class="kv"><span>Dinner</span><span><b>${outOf(d)?'Eating out':d.eatOut?'Not planned yet':esc((veg&&d.veg?d.veg:d.main).split('. ')[0])}</b><small>${dl?'Cook: '+esc(dl):'Nobody cooking yet'}</small></span></div>`:''}
   <div class="kv"><span>Skiing</span><span><b>${esc(ski)}</b><small>${D.ski.items.some(i=>/^booked/i.test(i.status))?'':'Times are provisional until booked'}</small></span></div>
   <button type="button" class="more" data-go="${d.id}">See the full day ›</button></div>`;
  // still to sort
- if(!during&&days>0){const todo=D.ski.items.filter(i=>!/^booked/i.test(i.status));const ms=meals(),free=ms.filter(m=>!leadOf(m.id,m.kind==='Dinner'?m.day.dLead:m.day.bLead));
+ if(!during&&days>0){const todo=D.ski.items.filter(i=>!/^booked/i.test(i.status));const ms=meals().filter(m=>!m.out),free=ms.filter(m=>!m.out&&!leadOf(m.id,m.kind==='Dinner'?m.day.dLead:m.day.bLead));
   if(todo.length||free.length)h+=`<div class="card"><h3>Still to sort</h3>${todo.map(i=>`<div class="todo"><span>${esc(i.what)}</span><span class="status">${esc(i.status)}</span></div>`).join('')}
   ${free.length?`<div class="todo"><span>Meals without a cook</span><span class="status">${free.length} of ${ms.length}</span></div>`:''}
   <button type="button" class="more" data-nav="ski">Ski bookings ›</button>${free.length?`<button type="button" class="more" data-nav="cook" style="padding-top:0">Pick a meal to cook ›</button>`:''}</div>`}
@@ -776,6 +787,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.me!=null){setMe(t.dataset.me);return}
  if(t.dataset.pick){picker();return}
  if(t.dataset.mate){mateTap(t.dataset.mate);return}
+ if(t.dataset.out){setOut(t.dataset.out,t.dataset.v==='1',t);return}
  if(t.dataset.p)setProf(t.dataset.p);
  else if(t.dataset.nav){if(t.dataset.nav==='cook'&&view==='cook'){cookSel=null;store.set('cookSel',null)}go(t.dataset.nav)}
  else if(t.dataset.d){dayId=t.dataset.d;store.set('day',dayId);renderDay()}
