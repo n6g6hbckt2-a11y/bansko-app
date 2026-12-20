@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.55';
+const APPV='2026-12-20.56';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -535,6 +535,8 @@ function picker(){if(document.querySelector('.picker')||!people.length)return;
 function setMe(id){const p=people.find(x=>x.id===id);store.set('asked',true);if(p){me=p.name;myId=p.id;store.set('name',me);store.set('pid',myId)}document.querySelector('.picker')?.remove();render()}
 function syncMe(){if(myId){const p=people.find(x=>x.id===myId);if(p&&p.name!==me){me=p.name;store.set('name',me)}}else if(me){const p=people.find(x=>x.name.toLowerCase()===me.toLowerCase());if(p){myId=p.id;store.set('pid',myId)}}
  if(!me&&!store.get('asked',false)&&people.length)picker()}
+const mfOpen=new Set(store.get('mfOpen',[]));
+document.addEventListener('toggle',e=>{const t=e.target;if(t.id&&t.id.startsWith('mf-')){t.open?mfOpen.add(t.id):mfOpen.delete(t.id);store.set('mfOpen',[...mfOpen])}},true);
 function renderCook(){
  const M=meals(),mine=mineId();
  if(cookSel&&cookSel.startsWith('res:')&&RAW.courses&&RAW.courses[cookSel.slice(4)]){renderReserve(cookSel.slice(4));return}
@@ -543,21 +545,24 @@ function renderCook(){
  let h=`<h2 class="lt">Meals</h2><div style="display:flex;gap:8px;margin:0 0 12px"><button type="button" class="btn" data-nav="shop" style="flex:1;margin:0">🛒 Shopping list</button><button type="button" class="btn ghost" data-nav="drinks" style="flex:1;margin:0">🍷 Drinks</button></div><div class="card"><p style="margin:0 0 4px">Pick the meal you're leading to see its recipes and shopping list. Want to cook something different? Prepare a starter, main, dessert, breakfast or packed lunch with Claude below. It waits in the reserve until someone swaps it onto a night, and whatever it replaces goes back into the reserve, so nothing is lost.</p>${me?'':nameBox()}
   ${live?'':`<p class="msg err" id="offline">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting so picks can be shared…'}</p>`}</div>`;
  for(const kind of['Dinner','Breakfast','Packed lunch']){
-  h+=`<div class="sec">${kind==='Packed lunch'?'Packed lunches (made at the chalet each ski morning)':kind+'s'}</div><div class="list">`;
+  const MK=M.filter(m=>m.kind===kind),fid='mf-'+kind[0],mineHere=MK.some(m=>m.id===mine);
+  h+=`<details class="fold" id="${fid}"${mfOpen.has(fid)?' open':''}><summary><span>${kind==='Packed lunch'?'Packed lunches':kind+'s'}${mineHere?' <span class="tag mine" style="font-size:12px">Yours</span>':''}</span></summary><div class="body">${kind==='Packed lunch'?'<p class="dim" style="margin:0 0 6px;font-size:14px">Made at the chalet each ski morning.</p>':''}<div class="list">`;
   h+=M.filter(m=>m.kind===kind).map(m=>{const n=leadOf(m.id,sheetLead(m));const isMine=m.id===mine;
    return `<button type="button" class="item" data-meal="${m.id}"><span><b>${esc(m.day.label)}: ${esc(m.title)}</b><small>${m.out?(n?'Organiser: '+esc(n):'Eating out · nobody organising yet'):n?'Cook: '+esc(n):'Nobody leading yet'}</small></span>${m.out?`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':'Eating out'}</span>`:`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':n?'Taken':'Free'}</span>`}</button>`}).join('');
-  h+=`</div>`;
-  if(kind==='Dinner'&&RAW.courses){
-   h+=`<div class="sec">In reserve</div><p class="dim" style="margin:0 0 6px;font-size:14px">Ready-to-go courses with recipes and shopping, not on any night. Open one to put it on a night. Nothing here is bought until it's on a night.</p>`;
+  h+=`</div></div></details>`;}
+  if(RAW.courses){
+   const nres=ALLC.reduce((a,c)=>a+reserveKeys(c).length,0);
+   h+=`<details class="fold" id="mf-R"${mfOpen.has('mf-R')?' open':''}><summary><span>In reserve <span class="dim" style="font-weight:400">(${nres})</span></span></summary><div class="body"><p class="dim" style="margin:0 0 6px;font-size:14px">Ready-to-go dishes with recipes and shopping, not on any day yet. Open one to put it on a day. Nothing here is bought until it's on a day.</p>`;
    for(const c of ALLC){const R=reserveKeys(c);
-    h+=`<div class="sec" style="font-size:14px;margin-top:6px">${CPL[c]}</div><div class="list">`+(R.length?R.map(k=>{const r=RAW.courses[k];return `<button type="button" class="item" data-meal="res:${k}"><span><b>${esc(r.title)}</b><small>${r.by?'Prepared by '+esc(r.by):'From the original menu'}</small></span><span class="tag">Reserve</span></button>`}).join(''):`<p class="empty">No ${CPL[c].toLowerCase()} in reserve.</p>`)+`</div>`}
+    h+=`<details class="fold" id="mf-R${c}"${mfOpen.has('mf-R'+c)?' open':''}><summary><span>${CPL[c]} <span class="dim" style="font-weight:400">(${R.length})</span></span></summary><div class="body"><div class="list">`+(R.length?R.map(k=>{const r=RAW.courses[k];return `<button type="button" class="item" data-meal="res:${k}"><span><b>${esc(r.title)}</b><small>${r.by?'Prepared by '+esc(r.by):'From the original menu'}</small></span><span class="tag">Reserve</span></button>`}).join(''):`<p class="empty">No ${CPL[c].toLowerCase()} in reserve.</p>`)+`</div></div></details>`}
+   h+=`</div></details>`;
    const rq=sugs.filter(x=>x.meal==='reserve').sort((a,b)=>(b.at||'').localeCompare(a.at||''));
-   h+=`<div class="card"><h3>Prepare a meal with Claude</h3><p class="dim" style="margin:2px 0 0">Pick a dish we already have, or describe your own. Claude writes the recipe for 15, the eBag shopping and a nut-free veggie version. It goes into the reserve with your name on it.</p>
+   h+=`<details class="fold" id="mf-P"${mfOpen.has('mf-P')?' open':''}><summary>Prepare a meal with Claude</summary><div class="body"><p class="dim" style="margin:0">Pick a dish we already have, or describe your own. Claude writes the recipe for 15, the eBag shopping and a nut-free veggie version. It goes into the reserve with your name on it.</p>
     ${me?'':nameBox()}<label class="f" for="rcourse">Which course?</label><select id="rcourse"><option value="starter">Starter</option><option value="main" selected>Main</option><option value="dessert">Dessert</option><option value="breakfast">Breakfast</option><option value="lunch">Packed lunch</option></select>
     <label class="f" for="rpick">Pick a dish we already have</label><select id="rpick">${pickOpts('main')}</select>
     <label class="f" for="rtext">Or describe your own (and any notes)</label><textarea id="rtext" placeholder="Thai green curry with rice"></textarea>
     <button type="button" class="btn" id="rsend">Send to Claude</button><div class="msg" id="rmsg2"></div>
-    ${rq.length?`<div class="sec">Asked so far</div>${rq.map(x=>`<div class="sug"><div><b>${esc(x.name||'Someone')}</b> · <span class="dim">${esc(when(x.at))}</span> <span class="status ${x.status==='done'?'ok':''}">${esc(x.status==='done'?'in reserve':x.status||'new')}</span></div><div>${esc((x.type||'').replace('Prepare a ','').replace('new meal','')?x.type.replace('Prepare a ','')+': ':'')}${esc(x.text)}</div>${x.reply?`<div class="reply" style="white-space:pre-line"><b>Reply:</b> ${esc(x.reply)}</div>`:''}</div>`).join('')}`:''}</div>`}}
+    ${rq.length?`<div class="sec">Asked so far</div>${rq.map(x=>`<div class="sug"><div><b>${esc(x.name||'Someone')}</b> · <span class="dim">${esc(when(x.at))}</span> <span class="status ${x.status==='done'?'ok':''}">${esc(x.status==='done'?'in reserve':x.status||'new')}</span></div><div>${esc((x.type||'').replace('Prepare a ','').replace('new meal','')?x.type.replace('Prepare a ','')+': ':'')}${esc(x.text)}</div>${x.reply?`<div class="reply" style="white-space:pre-line"><b>Reply:</b> ${esc(x.reply)}</div>`:''}</div>`).join('')}`:''}</div></details>`}
  $('#cookBox').innerHTML=h;
 }
 const OPTC={Starters:'starter',Mains:'main',"Mains from eBag's recipes":'main','Veggie mains (for the 2 veggies)':'main',Desserts:'dessert','Cheese boards':'dessert',Breakfasts:'breakfast'};
