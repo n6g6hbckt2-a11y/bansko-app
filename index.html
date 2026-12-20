@@ -316,7 +316,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.17';
+const APPV='2026-12-20.18';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -451,12 +451,12 @@ function renderCook(){
  const M=meals(),mine=mineId();
  const sel=cookSel&&M.find(m=>m.id===cookSel);
  if(sel){renderMeal(sel);return}
- let h=`<h2 class="lt">My meal</h2><div class="card"><p style="margin:0 0 4px">Pick the meal you're leading. You'll get its recipe and shopping list, and you can suggest changes for Phil and Claude to look into.</p>${nameBox()}
+ let h=`<h2 class="lt">My meal</h2><div class="card"><p style="margin:0 0 4px">Pick the meal you're leading. You'll get its recipe and shopping list, and you can suggest changes for Phil and Claude to look into. Open a dinner to switch it to eating out.</p>${me?'':nameBox()}
   ${live?'':`<p class="msg err" id="offline">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting so picks can be shared…'}</p>`}</div>`;
  for(const kind of['Dinner','Breakfast']){
   h+=`<div class="sec">${kind}s</div><div class="list">`;
   h+=M.filter(m=>m.kind===kind).map(m=>{const n=leadOf(m.id,m.kind==='Dinner'?m.day.dLead:m.day.bLead);const isMine=m.id===mine;
-   return `<button type="button" class="item" data-meal="${m.id}"><span><b>${esc(m.day.label)}: ${esc(m.title)}</b><small>${n?'Cook: '+esc(n):'Nobody leading yet'}</small></span><span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':n?'Taken':'Free'}</span></button>`}).join('');
+   return `<button type="button" class="item" data-meal="${m.id}"><span><b>${esc(m.day.label)}: ${esc(m.title)}</b><small>${n?'Cook: '+esc(n):'Nobody leading yet'}</small></span>${m.out?'<span class="tag">Eating out</span>':`<span class="tag ${isMine?'mine':n?'':'open'}">${isMine?'Yours':n?'Taken':'Free'}</span>`}</button>`}).join('');
   h+=`</div>`}
  $('#cookBox').innerHTML=h;
 }
@@ -467,7 +467,7 @@ function renderMeal(m){
   <div class="lead">${n?`Cook: <b>${esc(n)}</b>`:'Nobody is leading this yet.'}</div>`;
  if(isMine)h+=`<button type="button" class="btn ghost" id="unclaim">I can't do this one any more</button>`;
  else if(!c)h+=`${me?'':nameBox()}<button type="button" class="btn" id="claim" ${live?'':'disabled'}>I'll lead this meal</button>${live?'':`<p class="msg err">${db===false?'Couldn\u2019t connect. Reload to try again.':'Connecting…'}</p>`}`;
- h+=`<div class="msg" id="cmsg"></div></div>`;
+ h+=`${m.kind==='Dinner'&&!(outOf(m.day)||m.day.eatOut)?outToggle(m.day):''}<div class="msg" id="cmsg"></div></div>`;
  if(m.kind==='Dinner'){const d=m.day;
   if(outOf(d)||d.eatOut){h+=`<div class="card"><p style="margin:0 0 4px"><b>${outOf(d)?'Eating out tonight':'Cooking in, dish not picked yet'}</b></p>${outOf(d)?'':'<p class="dim" style="margin:0;font-size:14px">Pick or suggest a dish below and Claude adds the recipe and shopping list.</p>'}${outToggle(d)}</div>`}else{
   h+=`<div class="card"><dl style="margin:0">${mealRow('Nibbles',d.nibbles==='As Monday'?D.days.find(x=>x.id==='mon').nibbles:d.nibbles,'')}${mealRow('Starter',d.starter,'')}${mealRow('Main',d.main,d.veg)}${mealRow('Dessert',d.dessert,'')}</dl>${noteHTML(d.notes,true)}</div>`;
