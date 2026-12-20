@@ -308,6 +308,7 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
 <script>
 {
 const $=s=>document.querySelector(s);
+const setHTML=(sel,html)=>{const el=document.querySelector(sel);if(el&&el.dataset.h!==html){el.innerHTML=html;el.dataset.h=html}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('bsk-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bsk-'+k,JSON.stringify(v))}catch(e){}}};
 const gbp=n=>'£'+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -318,7 +319,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.20';
+const APPV='2026-12-20.21';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -693,8 +694,8 @@ function renderTeam(){
   if(prev&&fam(prev.p)===f&&!touches(cell)){const below=[prev.r+1,prev.c];if(free(...below))cell=below}
   occ[key(...cell)]=f;pos.push({p,r:cell[0],c:cell[1]});prev={p,r:cell[0],c:cell[1]}}
  const bg=pos.map(({p,r,c})=>`<i style="grid-row:${r};grid-column:${c};background:${FAMBG[hh.indexOf(fam(p))%FAMBG.length]}"></i>`).join('');
- $('#teamBox').innerHTML=`<div class="teamwrap"><div class="team teambg" aria-hidden="true">${bg}</div><div class="team">${pos.map(({p,r,c})=>{const ph=teamPhoto(p.id),mine=mf&&fam(p)===mf;
-  return `<button type="button" class="mate${mine?' mine':''}" style="grid-row:${r};grid-column:${c}" data-mate="${esc(p.id)}"><span class="av">${ph?`<img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(ph.fileId)}&sz=w400" alt="" loading="lazy">`:esc(p.name.slice(0,1))}</span>${esc(p.name)}<small>${esc(fam(p))}${p.kind==='child'?' · child':''}</small>${mine&&!ph?'<small style="color:var(--acc)">Add photo</small>':''}</button>`}).join('')}</div></div>`;
+ setHTML('#teamBox',`<div class="teamwrap"><div class="team teambg" aria-hidden="true">${bg}</div><div class="team">${pos.map(({p,r,c})=>{const ph=teamPhoto(p.id),mine=mf&&fam(p)===mf;
+  return `<button type="button" class="mate${mine?' mine':''}" style="grid-row:${r};grid-column:${c}" data-mate="${esc(p.id)}"><span class="av">${ph?`<img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(ph.fileId)}&sz=w400" alt="" loading="lazy">`:esc(p.name.slice(0,1))}</span>${esc(p.name)}<small>${esc(fam(p))}${p.kind==='child'?' · child':''}</small>${mine&&!ph?'<small style="color:var(--acc)">Add photo</small>':''}</button>`}).join('')}</div></div>`);
 }
 const FAMBG=['rgb(59 130 246/.20)','rgb(16 185 129/.20)','rgb(245 158 11/.22)','rgb(236 72 153/.18)','rgb(139 92 246/.20)','rgb(20 184 166/.20)'];
 async function addTeamPhoto(file){const m=$('#tmsg');const pid=teamFor;if(!pid)return;
@@ -780,7 +781,7 @@ function renderHome(){
  h+=`<div class="tiles">${[['team','Ski team'],['days','Menu'],['ski','Skiing'],['cook','Cook a meal'],['shop','Shopping'],['costs','Costs'],['photos','Photos'],['diets','Diets']].map(([k,l])=>`<button type="button" data-nav="${k}">${T[k]}${l}</button>`).join('')}</div>`;
  // photos
  if(photos.some(p=>!isTeam(p)))h+=`<div class="card"><h3 style="margin-bottom:8px">Latest photos</h3><div class="strip">${photos.filter(p=>!isTeam(p)).sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,4).map(p=>`<button type="button" data-nav="photos" style="border:0;padding:0;background:none"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(p.fileId)}&sz=w240" alt="${esc(p.caption||'Trip photo')}" loading="lazy"></button>`).join('')}</div></div>`;
- $('#homeBox').innerHTML=h;
+ setHTML('#homeBox',h);
 }
 
 // ---------- routing ----------
@@ -862,7 +863,8 @@ function start(d){
   if(!cached){const b=$('#boot');if(b)b.innerHTML='Couldn\u2019t load the plan. Check your signal.<br><button type="button" class="btn" onclick="location.reload()">Try again</button>';return}
   db=false;render();
  }
- setInterval(async()=>{if(document.hidden||!D)return;try{const st=await API('getState');store.set('state',st);const busy=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);apply(st);if(!busy&&!document.querySelector('.big-ph'))render()}catch(e){}},30000);
+ let lastSt=JSON.stringify(store.get('state',null));
+ setInterval(async()=>{if(document.hidden||!D)return;try{const st=await API('getState');const js=JSON.stringify(st);if(js===lastSt)return;lastSt=js;store.set('state',st);const busy=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);apply(st);if(!busy&&!document.querySelector('.big-ph'))render()}catch(e){}},30000);
 })();
 }
 </script>
