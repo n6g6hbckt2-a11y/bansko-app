@@ -61,7 +61,7 @@ body:not([data-view=days]):not([data-view=cook]) .who{display:none}
 .hi{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:15px}.hi button{border:0;background:none;color:var(--acc);font-weight:600;min-height:44px;padding:0}
 details.fold{background:var(--card);border-radius:18px;margin:0 0 12px}details.fold>summary{list-style:none;padding:16px;font:600 18px Outfit,system-ui,sans-serif;display:flex;justify-content:space-between;align-items:center;cursor:pointer;min-height:56px}
 details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:'›';font-size:24px;color:var(--mute);transition:transform .2s}details.fold[open]>summary::after{transform:rotate(90deg)}
-details.fold>.body{padding:0 16px 16px}details.fold .card{background:var(--bg)}.card details.fold{background:var(--bg);margin:12px 0 0}
+details.fold>.body{padding:0 16px 16px}details.fold .card{background:var(--bg)}.card details.fold,details.fold details.fold{background:var(--bg);margin:12px 0 0}
 .pay{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 10px;font-size:14px;align-items:baseline}.pay>div{padding:8px 0;border-top:1px solid var(--line)}.pay .h{border-top:0;color:var(--mute);font-size:13px;padding-bottom:2px}.pay .r{text-align:right;font-variant-numeric:tabular-nums}.pay .me{font-weight:700}.pay .tot{font-weight:700;border-top:2px solid var(--line)}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-80px);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgb(0 0 0/.2);z-index:40;transition:transform .15s}
 .crop{position:fixed;inset:0;z-index:35;background:#000;color:#fff;display:grid;grid-template-rows:auto 1fr auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));touch-action:none}
@@ -253,13 +253,13 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
   <div class="card" id="payBox"></div>
   <details class="fold" id="fcFold"><summary>Forecast: further costs by family</summary><div class="body" id="fcBox"></div></details>
   <details class="fold" id="tripFold"><summary>Forecast: full trip cost</summary><div class="body" id="tripBox"></div></details>
-  <div class="card"><h3>Shared costs added in the app</h3><div id="myBal"></div><div id="balBox"></div><div id="payList"></div>
+  <details class="fold" id="sharedFold"><summary>Shared costs: who owes who</summary><div class="body"><div id="myBal"></div><div id="balBox"></div><div id="payList"></div>
    <details class="fold inner" id="payFold"><summary>Record a payment</summary><div class="body">
     <p class="dim" style="margin:0 0 6px">When one family pays another back, add it here and the balances update.</p>
     <div class="row2"><div><label class="f" for="pyfrom">Who paid</label><select id="pyfrom"></select></div><div><label class="f" for="pyto">Paid to</label><select id="pyto"></select></div></div>
     <label class="f" for="pyamt">Amount (£)</label><input type="text" id="pyamt" inputmode="decimal" placeholder="30">
     <button type="button" class="btn" id="pyadd">Record payment</button><div class="msg" id="pymsg"></div>
-   </div></details></div>
+   </div></details></div></details>
   <details class="fold" id="addFold"><summary>Add a cost</summary><div class="body">
    <label class="f" for="cwhat">What was it</label><input type="text" id="cwhat" placeholder="Chalet deposit">
    <div class="row2"><div><label class="f" for="camt">Amount (€)</label><input type="text" id="camt" inputmode="decimal" placeholder="250"></div>
@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.35';
+const APPV='2026-12-20.36';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -620,36 +620,15 @@ function bigPhoto(id){const p=photos.find(x=>x.id===id);if(!p)return;
 
 // ---------- Costs ----------
 const pname=id=>people.find(p=>p.id===id)?.name||'Someone';
-function renderBudget(){const B=D.budget,tot=B.items.reduce((a,i)=>a+i[1],0);
- $('#budgetBox').innerHTML=`<div class="card"><div class="tot"><div><div class="dim">Still to pay (estimates)</div><span class="big-n">${eur(tot)}</span></div></div><p class="dim" style="margin:6px 0 0">${esc(B.note)}</p>
- ${B.items.map(([w,a,sh,n])=>`<div class="cost"><span class="big">${esc(w)}</span><span class="amt">${eur(a)}</span><span class="dim">Shared by: ${esc(sh)}. ${esc(n)}</span></div>`).join('')}
- <div class="sec">Roughly per person</div>${B.perhead.map(([a,b,c])=>`<div class="tline"><span>${esc(a)}</span><span><b>${esc(b)}</b><br><span class="dim">${esc(c)}</span></span></div>`).join('')}
- <div class="note kit"><b>Not counted</b>${esc(B.missing)}</div></div>`+bookedHTML()}
-function bookedHTML(){const K=D.booked;if(!K)return'';const [fl,a1,p1,p2]=K.totals;
- const chg=v=>v<-0.005?`<span class="pos">${gbp(-v)} back</span>`:v>0.005?`<span class="neg">${gbp(v)} more</span>`:'';
- return `<div class="card"><div class="dim">Flights and chalet</div><span class="big-n">${gbp(K.htotals[2])}</span><p class="dim" style="margin:6px 0 0">${esc(K.note)}</p>
- <div class="cost"><span class="big">Flights</span><span class="amt">${gbp(fl)}</span><span class="dim">12 people. The Levens and Wellers' flights aren't included.</span></div>
- <div class="cost"><span class="big">Chalet, two payments</span><span class="amt">${gbp(K.chalet)}</span><span class="dim">All 15, ${gbp(K.chalet/15)} a head</span></div>
- <div class="sec">By family</div><div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr><th style="text-align:left">Family</th><th>1st payment</th><th>2nd payment</th><th>Overall</th></tr></thead><tbody>
- ${K.households.map(([h,a,b,c,d])=>`<tr><td><b>${esc(h)}</b></td><td>${gbp(a)}</td><td>${gbp(b)}</td><td><b>${gbp(c)}</b></td></tr>`).join('')}
- <tr><td><b>Totals</b></td><td>${gbp(K.htotals[0])}</td><td>${gbp(K.htotals[1])}</td><td><b>${gbp(K.htotals[2])}</b></td></tr></tbody></table></div>
- <details style="margin-top:10px"><summary class="chip" style="list-style:none">Each person</summary><div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse;font-size:15px;margin-top:8px"><thead><tr><th style="text-align:left">Name</th><th>Flight</th><th>Chalet 1</th><th>1st payment</th><th>2nd payment</th></tr></thead><tbody>
- ${K.people.map(([n,f,x,y,z])=>`<tr><td>${esc(n)}</td><td>${gbp(f)}</td><td>${gbp(x)}</td><td>${gbp(y)}</td><td>${gbp(z)}</td></tr>`).join('')}
- <tr><td><b>Totals</b></td><td>${gbp(fl)}</td><td>${gbp(a1)}</td><td>${gbp(p1)}</td><td>${gbp(p2)}</td></tr></tbody></table></div></details></div>
- <div class="card"><h3>Skiing by family: Pirin 2000</h3><p class="dim" style="margin:2px 0 0">${esc(D.pirinFam.note)}</p>
- <div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse;font-size:15px;margin-top:6px"><thead><tr><th style="text-align:left">Family</th><th>Lessons, hire, helmets, passes</th><th>Bus</th><th>Total in pounds</th></tr></thead><tbody>
- ${D.pirinFam.rows.map(([h,a,b,g])=>`<tr><td><b>${esc(h)}</b></td><td>${eur(a)}</td><td>${eur(b)}</td><td><b>${gbp(g)}</b></td></tr>`).join('')}
- <tr><td><b>Total</b></td><td>${eur(D.pirinFam.rows.reduce((x,r)=>x+r[1],0))}</td><td>${eur(D.pirinFam.rows.reduce((x,r)=>x+r[2],0))}</td><td><b>${gbp(D.pirinFam.rows.reduce((x,r)=>x+r[3],0))}</b></td></tr></tbody></table></div></div>
- <div class="card"><h3>Phil's current estimate by family</h3><p class="dim" style="margin:2px 0 0">From the cost sheet, in pounds.</p>
- <div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse;font-size:15px;margin-top:6px"><thead><tr><th style="text-align:left">Family</th><th>Flights / chalet</th><th>Skis, pass and lessons</th><th>Airport transfers</th><th>Total</th></tr></thead><tbody>
- ${K.estimate.map(([h,a,b,c,t])=>`<tr><td><b>${esc(h)}</b></td><td>${gbp(a)}</td><td>${gbp(b)}</td><td>${gbp(c)}</td><td><b>${gbp(t)}</b></td></tr>`).join('')}</tbody></table></div>
- <p class="dim" style="margin:6px 0 0">${esc(K.estimateNote)}</p>
- <div class="sec">Lift passes and hire by family (another estimate in the sheet)</div>
- <div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr><th style="text-align:left">Family</th><th>Lift passes</th><th>Hire and lessons</th><th>Total</th></tr></thead><tbody>
- ${K.skifam.map(([h,a,b,t])=>`<tr><td><b>${esc(h)}</b></td><td>${gbp(a)}</td><td>${gbp(b)}</td><td><b>${gbp(t)}</b></td></tr>`).join('')}
- <tr><td><b>Total</b></td><td></td><td></td><td><b>${gbp(K.skifamTotal)}</b></td></tr></tbody></table></div>
- <div class="sec">Lift passes 2026/27, 6 days (estimates)</div>${K.passes.map(([n,e,g])=>`<div class="bal"><span>${esc(n)}</span><span>€${e} (about ${gbp(g)})</span></div>`).join('')}
- <p class="dim" style="margin:8px 0 0">The passes and hire table is still built from Ski Mania's lessons and hire, so it differs from the Pirin figures.</p></div>`}
+function renderBudget(){const T=D.tripCost;if(!T){$('#budgetBox').innerHTML='';return}
+ const g=v=>T.cur+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const col=i=>T.rows.reduce((a,r)=>a+r[i+1],0),all=T.rows.reduce((a,r)=>a+r[r.length-1],0),mine=T.rows.find(r=>r[0]===myFam());
+ const items=[['Flights and chalet, 1st payment',col(0),'Confirmed'],['Chalet, 2nd payment',col(1),'Confirmed'],['Airport transfers',col(2),'Estimate'],
+  ['Skiing',col(3),'Pirin 2000 quote, not booked yet','Kids\u2019 lessons 4 hours a day, ski hire, helmets and lift passes'],['Food and drink',col(4),'Estimate','The eBag order for the week']];
+ $('#budgetBox').innerHTML=`<div class="card"><div class="dim">Whole trip, all 15 of us</div><span class="big-n">${g(all)}</span>${mine?`<p style="margin:4px 0 0">Your family: <b>${g(mine[mine.length-1])}</b></p>`:''}
+ ${items.map(([w,a,st,n])=>`<div class="cost"><span class="big">${esc(w)}</span><span class="amt">${g(a)}</span><span class="dim">${esc(st)}${n?'. '+esc(n):''}</span></div>`).join('')}
+ <div class="note kit"><b>Not counted yet</b>Eating out, the spa day, adults\u2019 lessons and the morning ski bus. Add shared ones under "Add a cost".</div>
+ <p class="dim" style="margin:8px 0 0;font-size:13px">From Phil's cost sheet, in pounds. Each family's split is in "Forecast: full trip cost" above.</p></div>`}
 function shareBoxes(){const keep=new Set([...document.querySelectorAll('#cshare input:checked')].map(x=>x.value));const paid=$('#cpaid').value;
  $('#cpaid').innerHTML=`<option value="">Not paid yet</option>`+people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#cpaid').value=paid||(myId&&people.some(p=>p.id===myId)?myId:'');
  $('#cshare').innerHTML=people.length?people.map(p=>`<label class="pchk"><input type="checkbox" value="${esc(p.id)}" data-kind="${esc(p.kind)}" data-hh="${esc(p.household||'')}" ${keep.has(p.id)?'checked':''}>${esc(p.name)}</label>`).join(''):'<span class="dim">Add people above first.</span>'}
@@ -815,12 +794,11 @@ function renderHome(){
   ${free.length?`<div class="todo"><span>Meals without a cook</span><span class="status">${free.length} of ${ms.length}</span></div>`:''}${noOrg.length?`<div class="todo"><span>Meals out without an organiser</span><span class="status">${noOrg.length} of ${outs.length}</span></div>`:''}
   <button type="button" class="more" data-nav="ski">Ski bookings ›</button>${free.length?`<button type="button" class="more" data-nav="cook" style="padding-top:0">Pick a meal to cook ›</button>`:''}</div>`}
  // money
- const b=myBalance(),tot=costs.reduce((a,c)=>a+(+c.amount||0),0);
+ const b=myBalance(),cs0=costs.filter(c=>!isPay(c)),tot=cs0.reduce((a,c)=>a+(+c.amount||0),0);
  const P=D.payments,pr=P&&P.rows.find(x=>x[0]===myFam()),F=D.forecast,fr=F&&F.rows.find(x=>x[0]===myFam());
  h+=`<div class="card"><h3>Money</h3>${pr?`<div class="kv"><span>Chalet</span><span><b style="color:${pr[2]>0.005?'var(--warn)':'var(--veg)'}">${pr[2]>0.005?'Your family owes '+P.cur+pr[2].toFixed(2):'Paid up'}</b><small>${pr[2]>0.005?esc(P.dueWhat)+' · ':''}paid so far ${P.cur}${pr[1].toFixed(2)}</small></span></div>`:''}${fr?`<div class="kv"><span>Further costs</span><span><b>${F.cur}${((F.final&&F.final[fr[0]])??fr.slice(1).reduce((a,b)=>a+b,0)).toFixed(2)}</b><small>Forecast: transfers, skiing and food still to come</small></span></div>`:''}${b!=null&&Math.abs(b)>=0.01?`<div class="money" style="margin-top:6px;color:${b>0?'var(--veg)':'var(--warn)'}">${b>0?'Your family is owed '+eur(b):'Your family owes '+eur(-b)}</div>`:b!=null?`<div class="money" style="margin-top:6px">Your family is all square</div>`:''}
-  <div class="kv"><span>Each adult</span><span><b>${esc(D.budget.perhead[0][1])}</b><small>Skiing, bus and food, estimate</small></span></div>
-  <div class="kv"><span>Each child</span><span><b>${esc(D.budget.perhead[1][1])}</b><small>Lessons, skiing, bus and food, estimate</small></span></div>
-  ${costs.length?`<div class="kv"><span>Paid so far</span><span><b>${eur(tot)}</b><small>${costs.length} cost${costs.length===1?'':'s'} added</small></span></div>`:''}
+  ${(()=>{const T=D.tripCost,r=T&&T.rows.find(x=>x[0]===myFam());return r?`<div class="kv"><span>Whole trip</span><span><b>${T.cur}${r[r.length-1].toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}</b><small>Your family, everything included so far</small></span></div>`:''})()}
+  ${cs0.length?`<div class="kv"><span>Shared costs</span><span><b>${eur(tot)}</b><small>${cs0.length} cost${cs0.length===1?'':'s'} added</small></span></div>`:''}
   <button type="button" class="more" data-nav="costs">All costs and who owes what ›</button></div>`;
  // tiles
  const T={"team": "<svg viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"8\" r=\"3\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.2c3.3-.8 6.5 1.4 6.5 5.8\"/></svg>", "diets": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 21c-5-3-8-7-8-11a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 4-3 8-8 11Z\"/><path d=\"M9 11h6\"/></svg>", "days": "<svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg>", "ski": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 20 21 6M8 21l13-10\"/><circle cx=\"15\" cy=\"4\" r=\"1.6\"/></svg>", "cook": "<svg viewBox=\"0 0 24 24\"><path d=\"M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5Z\"/><path d=\"M9 7c0-2 1-3 3-4M13 7c0-1.5.8-2.5 2-3\"/></svg>", "costs": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15 8.5a4 4 0 1 0 0 7M7.5 11h6M7.5 13.5h6\"/></svg>", "photos": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 8h3l2-3h6l2 3h3v11H4Z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>", "shop": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 4h2l2.5 11h11L21 8H6.5\"/><circle cx=\"9\" cy=\"19.5\" r=\"1.5\"/><circle cx=\"17\" cy=\"19.5\" r=\"1.5\"/></svg>"};
