@@ -145,7 +145,7 @@ details.sh summary{list-style:none;display:flex;justify-content:space-between;al
 details.sh summary::-webkit-details-marker{display:none}
 details.sh summary span{color:var(--mute);font-size:14px;flex:none;text-align:right}
 .items{padding:0 16px 10px}
-.it{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
 .it input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--acc)}
 .it .q{color:var(--mute);font-size:14px;display:block}
 .it .p{color:var(--mute);font-size:14px;text-align:right;display:grid;justify-items:end;gap:4px}
@@ -245,7 +245,7 @@ td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-wei
   <input type="search" id="q" placeholder="Find an item, like cheese or milk" aria-label="Find an item" style="margin-bottom:12px">
   <div id="shopBox"></div>
   <div class="card" id="ordChg"></div>
-  <p class="foot">Everything comes in one eBag order. "See on eBag" opens a search so you can see what's available. Ticks are saved on this phone only, and most prices are estimates.</p>
+  <p class="foot">Everything comes in one eBag order. "See on eBag" opens a search so you can see what's available. Most prices are estimates.</p>
  </section>
 
  <section class="view" id="v-costs">
@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.50';
+const APPV='2026-12-20.51';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -448,11 +448,11 @@ function renderRecipe(k){$('#recipe').innerHTML=`<button type="button" class="ba
 function shopRow(r,i){
  const chk=/check label|nut traces/i.test(r[2]);
  const name=r[2].replace(/\s*\((check label[^)]*)\)/i,'').replace(/\s*\(check label for nut traces\)/i,'');
- return `<div class="it ${got[i]?'got':''}"><input type="checkbox" id="g${i}" data-g="${i}" ${got[i]?'checked':''} aria-label="Got ${esc(name)}"><label for="g${i}"><span class="t">${esc(name)}</span><span class="q">${esc(r[3])} · ${esc(r[1])}${chk?' · <span class="chk">check label for nuts</span>':''}</span></label><span class="p">${eur(r[4])}<a href="${ebag(r[5])}" target="_blank" rel="noopener">See on eBag</a></span></div>`}
+ return `<div class="it"><div><span class="t">${esc(name)}</span><span class="q">${esc(r[3])} · ${esc(r[1])}${chk?' · <span class="chk">check label for nuts</span>':''}</span></div><span class="p">${eur(r[4])}<a href="${ebag(r[5])}" target="_blank" rel="noopener">See on eBag</a></span></div>`}
 function renderShop(){
  const q=$('#q').value.trim().toLowerCase();
  const total=D.shop.reduce((s,r)=>s+r[4],0),n=D.shop.length,g=D.shop.filter((r,i)=>got[i]).length;
- $('#tot').innerHTML=`<div><b>${eur(total)}</b><div class="dim">${eur(total/15)} a head, ${n} lines</div></div><div class="dim" id="gotn">${g} of ${n} ticked</div>`;
+ $('#tot').innerHTML=`<div><b>${eur(total)}</b><div class="dim">${eur(total/15)} a head, ${n} lines</div></div>`;
  $('#shopBox').innerHTML=D.sections.map((s,si)=>{
   const rows=D.shop.map((r,i)=>[r,i]).filter(([r])=>r[0]===si&&(!q||(r[2]+' '+r[1]).toLowerCase().includes(q)));
   if(!rows.length)return'';
