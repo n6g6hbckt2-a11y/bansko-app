@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-20.60';
+const APPV='2026-12-28.61';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -726,10 +726,10 @@ function renderBudget(){const T=D.tripCost;if(!T){$('#budgetBox').innerHTML='';r
  const g=v=>T.cur+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
  const col=i=>T.rows.reduce((a,r)=>a+r[i+1],0),all=T.rows.reduce((a,r)=>a+r[r.length-1],0),mine=T.rows.find(r=>r[0]===myFam());
  const items=[['Flights and chalet, 1st payment',col(0),'Confirmed'],['Chalet, 2nd payment',col(1),'Confirmed'],['Airport transfers',col(2),'Estimate'],
-  ['Skiing',col(3),'Pirin 2000 quote, not booked yet','Kids\u2019 lessons 4 hours a day, ski hire, helmets and lift passes'],['Food and drink',col(4),'Estimate','The eBag order for the week']];
+  ['Skiing',col(3),'Pirin 2000 estimate, not booked yet','Kids\u2019 lessons 4.5 days each (James, Aneta and Patrick 3.5 days of full lessons), adults\u2019 lessons, hire, helmets, lift passes and the morning bus'],['Food and drink',col(4),'Estimate','The eBag order for the week']];
  $('#budgetBox').innerHTML=`<div class="card"><div class="dim">Whole trip, all 15 of us</div><span class="big-n">${g(all)}</span>${mine?`<p style="margin:4px 0 0">Your family: <b>${g(mine[mine.length-1])}</b></p>`:''}
  ${items.map(([w,a,st,n])=>`<div class="cost"><span class="big">${esc(w)}</span><span class="amt">${g(a)}</span><span class="dim">${esc(st)}${n?'. '+esc(n):''}</span></div>`).join('')}
- <div class="note kit"><b>Not counted yet</b>Eating out, the spa day, adults\u2019 lessons and the morning ski bus. Add shared ones under "Add a cost".</div>
+ <div class="note kit"><b>Not counted yet</b>Eating out and the spa day. Add shared ones under "Add a cost".</div>
  <p class="dim" style="margin:8px 0 0;font-size:13px">From Phil's cost sheet, in pounds. Each family's split is in "Forecast: full trip cost" above.</p></div>`}
 function shareBoxes(){const keep=new Set([...document.querySelectorAll('#cshare input:checked')].map(x=>x.value));const paid=$('#cpaid').value;
  $('#cpaid').innerHTML=`<option value="">Not paid yet</option>`+people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#cpaid').value=paid||(myId&&people.some(p=>p.id===myId)?myId:'');
