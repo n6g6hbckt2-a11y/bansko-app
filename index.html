@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-29.67';
+const APPV='2026-12-29.68';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -402,7 +402,7 @@ async function useMeal(dayId,c,key,btn){if(!me){picker();return}if(btn){btn.disa
   const o=claims['out:'+dayId];if(key&&CS.includes(c)&&(o?o.name==='yes':d.eatOut)){if(o)apply(await API('unclaim','out:'+dayId,o.name));apply(await API('claim','out:'+dayId,'no'))}
   if(!key&&CS.includes(c)&&d.eatOut&&!CS.some(x=>claims['use:'+dayId+':'+x])&&claims['out:'+dayId]&&claims['out:'+dayId].name==='no')apply(await API('unclaim','out:'+dayId,'no'));
   render()}catch(e){if(btn){btn.disabled=false;btn.textContent=errMsg(e)}}}
-async function swapOpt(dayId,c,v,btn){if(!me){picker();return}const [gi,i]=v.split('.').map(Number),r=D.options[gi][1][i],m=$('#swapMsg-'+c);
+async function swapOpt(dayId,c,v,btn){if(!me){picker();return}let r;if(v.startsWith('n:')){const x=sugs[+v.slice(2)],L=String(x.text).split('\n');r=[L[0],(L[1]||'').replace(/^Veggie version: /,''),'','','',x.link||'']}else{const [gi,i]=v.slice(2).split('.').map(Number);r=D.options[gi][1][i]}const m=$('#swapMsg-'+c);
  const mid=dayId+({breakfast:'-b',lunch:'-l'}[c]||'-d');btn.disabled=true;
  try{apply(await API('addSuggestion',{meal:mid,type:'Swap a dish ('+c+')',text:'Swap the '+CN[c].toLowerCase()+' to: '+r[0]+'\nVeggie version: '+(r[1]||'Claude to suggest'),link:r[5]||'',name:me}));render();const m2=$('#swapMsg-'+c);
   if(m2){const lead=claims[mid]&&claims[mid].name===me;m2.textContent=lead?'Sent. You lead this meal, so Claude puts it on at the next check.':'Sent. Claude prepares it, and it goes on once Phil approves (or straight away if the meal\u2019s lead asked).';m2.className='msg'}}
@@ -416,7 +416,8 @@ function swapCard(d,list=CS){const raw=RAW.days.find(x=>x.id===d.id),one=list.le
   const opt=(D.options||[]).map(([g,rows],gi)=>[g,rows.map((r,i)=>[r,gi+'.'+i]).filter(([r])=>!r[4]&&!have.has(String(r[0]).toLowerCase()))]).filter(([g,rows])=>rows.length&&(c==='breakfast'?g==='Breakfasts':OPTC[g]===c));
   const lbl=x=>esc(RAW.courses[x].title)+(RAW.courses[x].by?' (by '+esc(RAW.courses[x].by)+')':'');
   const onDay=k=>D.days.filter(x=>x.id!==d.id&&activeKey(x,c)===k).map(x=>x.label).join(', ');
-  h+=(R.length||others.length||opt.length)?`<select id="swapSel-${c}" aria-label="${CN[c]} options">${R.length?`<optgroup label="Ready now (in reserve)">${R.map(x=>`<option value="k:${x}">${lbl(x)}</option>`).join('')}</optgroup>`:''}${others.length?`<optgroup label="Ready now (also on another day)">${others.map(x=>`<option value="k:${x}">${lbl(x)} (also ${esc(onDay(x))})</option>`).join('')}</optgroup>`:''}${opt.map(([g,rows])=>`<optgroup label="Claude prepares it: ${esc(g)}">${rows.map(([r,v])=>`<option value="o:${v}">${esc(r[0])}</option>`).join('')}</optgroup>`).join('')}</select><button type="button" class="btn" data-swap="${d.id}" data-c="${c}">${cur?'Swap it in':'Add it'}</button><div class="msg" id="swapMsg-${c}"></div>`:`<p class="dim" style="margin:2px 0">No other ${CPL[c].toLowerCase()} yet.</p>`;
+  const pend=sugs.map((x,i)=>[x,i]).filter(([x])=>x.meal==='reserve'&&x.type==='Prepare a '+c&&(x.status||'new')==='new');
+  h+=(R.length||others.length||opt.length||pend.length)?`<select id="swapSel-${c}" aria-label="${CN[c]} options">${R.length?`<optgroup label="Ready now (in reserve)">${R.map(x=>`<option value="k:${x}">${lbl(x)}</option>`).join('')}</optgroup>`:''}${others.length?`<optgroup label="Ready now (also on another day)">${others.map(x=>`<option value="k:${x}">${lbl(x)} (also ${esc(onDay(x))})</option>`).join('')}</optgroup>`:''}${pend.length?`<optgroup label="New ideas (recipe coming)">${pend.map(([x,i])=>`<option value="n:${i}">${esc(String(x.text).split('\n')[0].slice(0,80))} (${esc(x.name||'someone')}'s idea)</option>`).join('')}</optgroup>`:''}${opt.map(([g,rows])=>`<optgroup label="Claude prepares it: ${esc(g)}">${rows.map(([r,v])=>`<option value="o:${v}">${esc(r[0])}</option>`).join('')}</optgroup>`).join('')}</select><button type="button" class="btn" data-swap="${d.id}" data-c="${c}">${cur?'Swap it in':'Add it'}</button><div class="msg" id="swapMsg-${c}"></div>`:`<p class="dim" style="margin:2px 0">No other ${CPL[c].toLowerCase()} yet.</p>`;
   if(u)h+=!def?`<button type="button" class="btn ghost" data-unswap="${d.id}" data-c="${c}">Take it off${raw.eatOut&&!CS.some(x=>x!==c&&useOf(d.id,x))?' (back to eating out)':''}</button>`:(c==='lunch'||!isActive(def))?`<button type="button" class="btn ghost" data-unswap="${d.id}" data-c="${c}">Put back ${esc(RAW.courses[def].title)}</button>`:'';
   h+=`</div>`}
  return h+`</div></details>`}
@@ -620,14 +621,15 @@ function renderMeal(m){
   <a class="chip" href="https://www.ebag.bg/en/" target="_blank" rel="noopener">Browse eBag for ideas</a></div></details>`}
  // suggestions
  const mine=sugs.filter(s=>s.meal===m.id).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
- h+=`<div class="card"><h3>Suggest a change</h3><p class="dim" style="margin:2px 0 0">Change the starter, main, dessert or any veggie version: pick another dish from our list, suggest a brand new one, or change an item or amount. For a new meal, Claude replies here with a recipe for 15, an eBag shopping list and a nut-free veggie version.</p><p class="dim" style="margin:6px 0 0">${claims[m.id]&&me&&claims[m.id].name===me?'<b>You\u2019re leading this meal</b>, so your changes go straight in at Claude\u2019s next check, no approval needed. Everything stays nut-free and keeps a veggie version.':'The person leading a meal can change it without approval. Changes to someone else\u2019s meal go to Phil to approve.'}</p>
+ const bk=/-b$/.test(m.id),lu=/-l$/.test(m.id);
+ h+=`<div class="card"><h3>Suggest a new course</h3><p class="dim" style="margin:2px 0 0">Say which course and what the dish is. It goes straight into the swap list for that course, marked "recipe coming". Claude then writes the recipe for 15, the eBag shopping list and a nut-free veggie version, usually at the next check.</p><p class="dim" style="margin:6px 0 0">${claims[m.id]&&me&&claims[m.id].name===me?'<b>You\u2019re leading this meal</b>, so you can swap it in without approval.':'The person leading a meal can swap in new courses without approval. For someone else\u2019s meal, Phil approves.'} Nothing is checked for nuts until Claude has written the recipe.</p>
   ${me?'':nameBox()}
-  ${optPicker()}
-  <label class="f" for="stype">What kind of change</label><select id="stype"><option>Swap a dish</option><option>Suggest a new meal</option><option>Change an ingredient</option><option>Change an amount</option><option>Add something</option><option>Remove something</option><option>Something else</option></select>
-  <label class="f" for="stext">Your idea</label><textarea id="stext" placeholder="Use chicken thighs instead of sausages, about 3 kg"></textarea>
-  <label class="f" for="slink">eBag link (optional)</label><input type="url" id="slink" placeholder="https://www.ebag.bg/...">
-  <button type="button" class="btn" id="ssend">Send suggestion</button><div class="msg" id="smsg"></div>
-  ${mine.length?`<div class="sec">Suggestions so far</div>${mine.map(s=>`<div class="sug"><div><b>${esc(s.type)}</b> · ${esc(s.name||'Someone')} · <span class="dim">${esc(when(s.at))}</span> <span class="status ${s.status==='done'||s.status==='accepted'?'ok':''}">${esc(s.status||'new')}</span></div><div>${esc(s.text)}</div>${/^https:\/\//.test(s.link||'')?`<a href="${esc(s.link)}" target="_blank" rel="noopener" class="dim">Link</a>`:''}${s.reply?`<div class="reply" style="white-space:pre-line"><b>Reply:</b> ${esc(s.reply)}</div>`:''}</div>`).join('')}`:''}
+  <label class="f" for="ncourse">Which course?</label><select id="ncourse">${bk?'<option value="breakfast">Breakfast</option><option value="veg-breakfast">Veggie version of a breakfast</option>':lu?'<option value="lunch">Packed lunch</option>':'<option value="starter">Starter</option><option value="main" selected>Main</option><option value="dessert">Dessert</option><optgroup label="Vegetarian version (for tonight)"><option value="veg-starter">Veggie starter</option><option value="veg-main">Veggie main</option><option value="veg-dessert">Veggie dessert</option></optgroup>'}</select>
+  <label class="f" for="stext">What is it?</label><input type="text" id="stext" maxlength="300" placeholder="Like Thai green curry, or toad in the hole">
+  <div id="nvegBox"><label class="f" for="nveg">Its veggie version (optional)</label><input type="text" id="nveg" maxlength="300" placeholder="Leave blank and Claude suggests one"></div>
+  <label class="f" for="slink">Recipe or eBag link (optional)</label><input type="url" id="slink" placeholder="https://...">
+  <button type="button" class="btn" id="ssend">Add it</button><div class="msg" id="smsg"></div>
+  ${mine.length?`<div class="sec">Suggested so far</div>${mine.map(s=>`<div class="sug"><div><b>${esc(s.type)}</b> · ${esc(s.name||'Someone')} · <span class="dim">${esc(when(s.at))}</span> <span class="status ${s.status==='done'||s.status==='accepted'?'ok':''}">${esc(s.status||'new')}</span></div><div>${esc(s.text)}</div>${/^https:\/\//.test(s.link||'')?`<a href="${esc(s.link)}" target="_blank" rel="noopener" class="dim">Link</a>`:''}${s.reply?`<div class="reply" style="white-space:pre-line"><b>Reply:</b> ${esc(s.reply)}</div>`:''}</div>`).join('')}`:''}
  </div>`;
  $('#cookBox').innerHTML=h;
 }
@@ -644,13 +646,15 @@ function optChosen(v){const info=$('#soptInfo');if(!v){info.textContent='';retur
  info.innerHTML=`${esc(g)} · ${esc(r[2])} · ${esc(r[3])}${r[4]?' · already on '+esc(r[4]):''}<br>Veggie: ${esc(r[1])}${r[5]?` · <a href="${esc(r[5])}" target="_blank" rel="noopener">eBag recipe</a>`:''}`;
  $('#stype').value='Swap a dish';const sc=$('#scourse');$('#stext').value=`${sc&&/^veg-/.test(sc.value)?'Change the veggie '+sc.value.slice(4)+' to: '+r[0]+(r[1]&&!/^already|same/i.test(r[1])?' ('+r[1]+')':''):'Swap '+(sc&&sc.value!=='all'&&sc.value!=='breakfast'?'the '+sc.value+' ':'')+'to: '+r[0]}`;if(r[5])$('#slink').value=r[5]}
 async function sendSug(){
- const t=$('#stext').value.trim(),l=$('#slink').value.trim(),msg=$('#smsg');
+ const t=$('#stext').value.trim(),l=$('#slink').value.trim(),msg=$('#smsg'),c=$('#ncourse').value,vg=($('#nveg')||{}).value||'';
  if(!me){picker();return}
- if(!t){msg.textContent='Write your idea first.';msg.className='msg err';return}
- const sc=$('#scourse');const row={meal:cookSel,type:$('#stype').value+(sc?' ('+(sc.value==='all'?'whole dinner':sc.value.replace('veg-','veggie '))+')':''),text:t.slice(0,2000),link:/^https:\/\//.test(l)?l.slice(0,500):'',name:me,by:myId||'',at:new Date().toISOString(),status:'new',reply:''};
+ if(!t){msg.textContent='Say what the dish is first.';msg.className='msg err';return}
+ const veg=/^veg-/.test(c),lk=/^https:\/\//.test(l)?l.slice(0,500):'';
+ const row=veg?{meal:cookSel,type:'Change the veggie '+c.slice(4),text:('Change the veggie '+c.slice(4)+' to: '+t).slice(0,2000),link:lk,name:me}
+  :{meal:'reserve',type:'Prepare a '+c,text:(t+'\nVeggie version: '+(vg.trim()||'Claude to suggest')+'\nSuggested from '+cookSel).slice(0,2000),link:lk,name:me};
  const btn=$('#ssend');btn.disabled=true;
- try{apply(await API('addSuggestion',row));renderCook();const m2=$('#smsg');if(m2){m2.textContent='Sent. Thanks!';m2.className='msg'}}
- catch(e){msg.innerHTML=esc(errMsg(e))+' <button type="button" class="chip" id="scopy">Copy it to send to Phil</button>';msg.className='msg err';msg.dataset.copy=`${row.type} for ${cookSel}: ${t}${row.link?' '+row.link:''} (from ${me})`}
+ try{apply(await API('addSuggestion',row));render();const m2=$('#smsg');if(m2){m2.textContent=veg?'Sent. Claude makes the change at the next check.':'Added. It\u2019s in the swap list now, marked "recipe coming".';m2.className='msg'}}
+ catch(e){msg.innerHTML=esc(errMsg(e))+' <button type="button" class="chip" id="scopy">Copy it to send to Phil</button>';msg.className='msg err';msg.dataset.copy=`${row.type} for ${cookSel}: ${t}${lk?' '+lk:''} (from ${me})`}
  btn.disabled=false;
 }
 
@@ -964,7 +968,7 @@ document.addEventListener('click',e=>{
  else if(t.id==='cadd')addCost();
  else if(t.id==='osend')sendOrd();
  else if(t.id==='rsend')sendRes();
- else if(t.dataset.swap){const v=$('#swapSel-'+t.dataset.c).value;if(v.startsWith('k:'))useMeal(t.dataset.swap,t.dataset.c,v.slice(2),t);else if(v.startsWith('o:'))swapOpt(t.dataset.swap,t.dataset.c,v.slice(2),t)}
+ else if(t.dataset.swap){const v=$('#swapSel-'+t.dataset.c).value;if(v.startsWith('k:'))useMeal(t.dataset.swap,t.dataset.c,v.slice(2),t);else if(v.startsWith('o:')||v.startsWith('n:'))swapOpt(t.dataset.swap,t.dataset.c,v,t)}
  else if(t.dataset.unswap)useMeal(t.dataset.unswap,t.dataset.c,null,t);
  else if(t.dataset.usemeal){const dd=$('#useDay').value;useMeal(dd,t.dataset.c,t.dataset.usemeal,t).then(()=>{cookSel=dd+({breakfast:'-b',lunch:'-l'}[t.dataset.c]||'-d');store.set('cookSel',cookSel);renderCook()})}
  else if(t.id==='pyadd')addPay();
@@ -973,7 +977,7 @@ document.addEventListener('click',e=>{
  else if(t.dataset.cdel){const id=t.dataset.cdel;if(delAsk!==id){delAsk=id;renderCosts()}else{delAsk=null;API('deleteCost',id).then(st=>{apply(st);renderCosts()}).catch(()=>{})}}
  else if(t.dataset.s!=null){const st=steps[t.dataset.k]||(steps[t.dataset.k]={});st[t.dataset.s]=!st[t.dataset.s];t.classList.toggle('done')}
 });
-document.addEventListener('change',e=>{if(e.target.id==='scourse'){const p=$('#sopt');if(p)p.innerHTML=optOpts(e.target.value);$('#soptInfo').textContent=''}
+document.addEventListener('change',e=>{if(e.target.id==='ncourse'){const b=$('#nvegBox');if(b)b.style.display=/^veg-/.test(e.target.value)?'none':''}if(e.target.id==='scourse'){const p=$('#sopt');if(p)p.innerHTML=optOpts(e.target.value);$('#soptInfo').textContent=''}
  if(e.target.id==='rcourse'){const p=$('#rpick');if(p)p.innerHTML=pickOpts(e.target.value)}
  const i=e.target.dataset.g;
  if(i!=null){got[i]=e.target.checked;store.set('got',got);document.querySelectorAll(`[data-g="${i}"]`).forEach(x=>{x.checked=e.target.checked;x.closest('.it').classList.toggle('got',e.target.checked)});
