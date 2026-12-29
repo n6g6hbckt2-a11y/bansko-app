@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-29.64';
+const APPV='2026-12-29.65';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -586,7 +586,7 @@ function renderReserve(k){const r=RAW.courses[k],c=r.course,on=D.days.find(d=>ac
   <select id="useDay" aria-label="Day">${daysFor(c).map(d=>{const a=activeKey(d,c);return `<option value="${d.id}">${esc(d.label)}: ${esc(CS.includes(c)&&outOf(d)?'eating out':a?RAW.courses[a].title:'no '+c+' yet')}</option>`}).join('')}</select><button type="button" class="btn" data-usemeal="${k}" data-c="${c}">Put it on this ${CS.includes(c)?'night':'day'}</button><div class="msg" id="umsg"></div></div>`;
  h+=r.recipes.filter(x=>RAW.recipes[x]).length?`<div class="sec">Recipe (tap to open)</div>`+r.recipes.filter(x=>RAW.recipes[x]).map(recipeFold).join(''):'';
  const sum=r.shop.reduce((a,x)=>a+x[3],0);
- h+=`<div class="card"><h3>Shopping for this ${CN[c].toLowerCase()}</h3><p class="dim" style="margin:2px 0 4px">${r.pooled?'Its food is in the shared '+(c==='lunch'?'packed lunch':'breakfast')+' list, bought for the whole week.':on?'On the shopping list.':'Not on the shopping list until it\u2019s put on a '+(CS.includes(c)?'night':'day')+'.'} ${r.pooled?'':eur(sum)}</p><div class="items" style="padding:0">${r.shop.map(x=>shopRow([0,...x],-1)).join('')}</div></div>`;
+ h+=`<details class="fold"><summary><span>Shopping for this ${CN[c].toLowerCase()} <span class="dim" style="font-weight:400;font-size:15px">${r.shop.length} items</span></span></summary><div class="body"><p class="dim" style="margin:0 0 4px">${r.pooled?'Its food is in the shared '+(c==='lunch'?'packed lunch':'breakfast')+' list, bought for the whole week.':on?'On the shopping list.':'Not on the shopping list until it\u2019s put on a '+(CS.includes(c)?'night':'day')+'.'} ${r.pooled?'':eur(sum)}</p><div class="items" style="padding:0">${r.shop.map(x=>shopRow([0,...x],-1)).join('')}</div></div></details>`;
  $('#cookBox').innerHTML=h}
 async function sendRes(){const c=$('#rcourse').value,pk=$('#rpick').value,t=$('#rtext').value.trim(),m=$('#rmsg2');if(!me){picker();return}
  if(!pk&&!t){m.textContent='Pick a dish or describe your own.';m.className='msg err';return}
@@ -616,8 +616,8 @@ function renderMeal(m){
  }
  if(m.sec>=0){const rows=D.shop.map((r,i)=>[r,i]).filter(([r])=>r[0]===m.sec);
   const sum=rows.reduce((a,[r])=>a+r[4],0);
-  h+=`<div class="card"><h3>Shopping for this meal</h3><p class="dim" style="margin:2px 0 4px">${m.kind==='Breakfast'?'Breakfast food is bought for the whole week in one go, so this is the full breakfast list.':m.kind==='Packed lunch'?'Lunch food is bought for all the ski days in one go, so this is the full list.':'From the group eBag order.'} ${eur(sum)}</p><div class="items" style="padding:0">${rows.map(([r,i])=>shopRow(r,i)).join('')}</div>
-  <a class="chip" href="https://www.ebag.bg/en/" target="_blank" rel="noopener">Browse eBag for ideas</a></div>`}
+  h+=`<details class="fold"><summary><span>Shopping for this meal <span class="dim" style="font-weight:400;font-size:15px">${rows.length} items · ${eur(sum)}</span></span></summary><div class="body"><p class="dim" style="margin:0 0 4px">${m.kind==='Breakfast'?'Breakfast food is bought for the whole week in one go, so this is the full breakfast list.':m.kind==='Packed lunch'?'Lunch food is bought for all the ski days in one go, so this is the full list.':'From the group eBag order.'} ${eur(sum)}</p><div class="items" style="padding:0">${rows.map(([r,i])=>shopRow(r,i)).join('')}</div>
+  <a class="chip" href="https://www.ebag.bg/en/" target="_blank" rel="noopener">Browse eBag for ideas</a></div></details>`}
  // suggestions
  const mine=sugs.filter(s=>s.meal===m.id).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
  h+=`<div class="card"><h3>Suggest a change</h3><p class="dim" style="margin:2px 0 0">Change the starter, main or dessert: pick another dish from our list, suggest a brand new one, or change an item or amount. For a new meal, Claude replies here with a recipe for 15, an eBag shopping list and a nut-free veggie version.</p><p class="dim" style="margin:6px 0 0">${claims[m.id]&&me&&claims[m.id].name===me?'<b>You\u2019re leading this meal</b>, so your changes go straight in at Claude\u2019s next check, no approval needed. Everything stays nut-free and keeps a veggie version.':'The person leading a meal can change it without approval. Changes to someone else\u2019s meal go to Phil to approve.'}</p>
