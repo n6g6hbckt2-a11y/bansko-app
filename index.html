@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-29.70';
+const APPV='2026-12-29.71';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -371,10 +371,20 @@ const ORD={starter:0,main:1,dessert:2};
 const rcrs=(P,k)=>{const w=((P.recipes[k]||{}).day||'').split(' ').pop().toLowerCase();return w==='starter'?'starter':w==='dessert'?'dessert':'main'};
 const CN={starter:'Starter',main:'Main',dessert:'Dessert',breakfast:'Breakfast',lunch:'Packed lunch'},CS=['starter','main','dessert'],ALLC=[...CS,'breakfast','lunch'],CPL={starter:'Starters',main:'Mains',dessert:'Desserts',breakfast:'Breakfasts',lunch:'Packed lunches'};
 const useOf=(id,c)=>{const x=claims['use:'+id+':'+c];return x&&RAW&&RAW.courses&&RAW.courses[x.name]?x.name:null};
+// Breakfast can be several dishes, each for a number of people: Claims 'bx:<day>:<i>' = '<ref>=<n>' (ref = course key, o:<gi>.<i> option, s:<suggestion id>).
+const mixOf=id=>{const r=Object.keys(claims).filter(k=>k.startsWith('bx:'+id+':')).sort().map(k=>{const v=claims[k].name,j=v.lastIndexOf('=');return {ref:v.slice(0,j),n:+v.slice(j+1)||0,cl:k}});return r.length?r:null};
+const mixTitle=ref=>{if(ref.startsWith('o:')){const [g,i]=ref.slice(2).split('.').map(Number);const r=((D||RAW).options||[])[g];return r&&r[1][i]?[r[1][i][0],r[1][i][1]||'',1]:null}
+ if(ref.startsWith('s:')){const x=sugs.find(y=>y.id===ref.slice(2));if(!x)return null;const L=String(x.text).split('\n');return [L[0],(L[1]||'').replace(/^Veggie version: /,''),1]}
+ const c=RAW&&RAW.courses&&RAW.courses[ref];return c?[c.title,c.veg||'',0]:null};
 // Each course of a dinner can be swapped for one in reserve: a Claims row 'use:<day>:<course>' names it.
 function derive(P){const X=JSON.parse(JSON.stringify(P));if(!X.courses)return X;
  for(const d of X.days){const isOut=claims['out:'+d.id]&&claims['out:'+d.id].name==='yes';
-  for(const c of ['breakfast','lunch']){const k=useOf(d.id,c);if(!k||k===(d.cm||{})[c])continue;const p=X.courses[k],si=c==='breakfast'?X.sections.findIndex(x=>/^breakfast/i.test(x)):X.sections.findIndex(x=>/lunch/i.test(x));
+  const mx=mixOf(d.id);if(mx&&d.breakfast){const si=X.sections.findIndex(x=>/^breakfast/i.test(x)),T=[],V=[],R=[];
+   for(const r of mx){const t=mixTitle(r.ref);if(!t)continue;T.push(t[0]+' (for '+r.n+(t[2]?', recipe coming':'')+')');if(t[1]&&!/^(already|same)/i.test(t[1]))V.push(t[1]);
+    const p=X.courses[r.ref];if(!p)continue;R.push(...(p.recipes||[]));
+    if(!p.pooled&&si>=0)X.shop=X.shop.concat(p.shop.map(z=>[si,d.label+': '+p.title+' for '+r.n,z[1],z[2]+' (scale to '+r.n+' of 15)',Math.round((+z[3]||0)*r.n/15*100)/100,z[4]]))}
+   d.breakfast=T.join(' + ');d.bVeg=V.join('; ');d.bRecipes=[...new Set(R)];d.bMix=mx}
+  for(const c of ['breakfast','lunch']){const k=useOf(d.id,c);if(!k||k===(d.cm||{})[c]||(c==='breakfast'&&d.bMix))continue;const p=X.courses[k],si=c==='breakfast'?X.sections.findIndex(x=>/^breakfast/i.test(x)):X.sections.findIndex(x=>/lunch/i.test(x));
    if(c==='breakfast'){d.breakfast=p.text;d.bVeg=p.veg||'';d.bRecipes=p.recipes}else d.lunchX={text:p.text,veg:p.veg||'',notes:p.notes||''};
    if(si>=0)X.shop=X.shop.concat(p.shop.map(r=>[si,d.label+': '+p.title,...r.slice(1)]))}
   if(isOut)continue;
@@ -391,7 +401,7 @@ function derive(P){const X=JSON.parse(JSON.stringify(P));if(!X.courses)return X;
   if(!d.main&&(d.starter||d.dessert))d.main='(main not picked yet)'}
  X.shop.sort((a,b)=>a[0]-b[0]);return X}
 const activeKey=(d,c)=>CS.includes(c)&&outOf(d)?null:(useOf(d.id,c)||(d.cm||{})[c]||null);
-const isActive=k=>D.days.some(d=>ALLC.some(c=>activeKey(d,c)===k));
+const isActive=k=>D.days.some(d=>ALLC.some(c=>activeKey(d,c)===k)||(mixOf(d.id)||[]).some(r=>r.ref===k));
 const reserveKeys=c=>{if(!RAW||!RAW.courses)return[];return Object.keys(RAW.courses).filter(k=>RAW.courses[k].course===c&&!isActive(k))};
 const dinnerDays=()=>D.days.filter(d=>d.id!=='sun');
 const daysFor=c=>c==='breakfast'?D.days.filter(d=>d.breakfast):c==='lunch'?D.days.filter(skiLunch):dinnerDays();
@@ -407,6 +417,31 @@ async function swapOpt(dayId,c,v,btn){if(!me){picker();return}let r;if(v.startsW
  try{apply(await API('addSuggestion',{meal:mid,type:'Swap a dish ('+c+')',text:'Swap the '+CN[c].toLowerCase()+' to: '+r[0]+'\nVeggie version: '+(r[1]||'Claude to suggest'),link:r[5]||'',name:me}));render();const m2=$('#swapMsg-'+c);
   if(m2){const lead=claims[mid]&&claims[mid].name===me;m2.textContent=lead?'Sent. You lead this meal, so Claude puts it on at the next check.':'Sent. Claude prepares it, and it goes on once Phil approves (or straight away if the meal\u2019s lead asked).';m2.className='msg'}}
  catch(e){if(m){m.textContent=errMsg(e);m.className='msg err'}btn.disabled=false}}
+function mixCard(d){const raw=RAW.days.find(x=>x.id===d.id),cnt=(D.breakfastCount||{})[d.id]||15,mx=mixOf(d.id)||[{ref:activeKey(raw,'breakfast')||'',n:cnt}];
+ const ready=Object.keys(RAW.courses).filter(k=>RAW.courses[k].course==='breakfast');
+ const pend=sugs.filter(x=>x.meal==='reserve'&&x.type==='Prepare a breakfast'&&(x.status||'new')==='new');
+ const og=(D.options||[]).map((g,gi)=>[g,gi]).filter(([g])=>g[0]==='Breakfasts');
+ const have=new Set(ready.map(k=>RAW.courses[k].title.toLowerCase()));
+ const opts=sel=>`<option value="">Choose a dish…</option><optgroup label="Ready now">${ready.map(k=>`<option value="${k}"${k===sel?' selected':''}>${esc(RAW.courses[k].title)}</option>`).join('')}</optgroup>${pend.length?`<optgroup label="New ideas (recipe coming)">${pend.map(x=>`<option value="s:${esc(x.id)}"${'s:'+x.id===sel?' selected':''}>${esc(String(x.text).split('\n')[0].slice(0,80))}</option>`).join('')}</optgroup>`:''}${og.map(([g,gi])=>`<optgroup label="Claude prepares it">${g[1].map((r,i)=>have.has(String(r[0]).toLowerCase())?'':`<option value="o:${gi}.${i}"${'o:'+gi+'.'+i===sel?' selected':''}>${esc(r[0])}</option>`).join('')}</optgroup>`).join('')}`;
+ window.bxOpts=opts;
+ const row=r=>`<div class="bxr" style="display:flex;gap:8px;align-items:center;margin:6px 0"><select class="bxk" aria-label="Dish" style="flex:1">${opts(r.ref)}</select><input type="number" class="bxn" aria-label="How many people" min="1" max="15" value="${r.n||''}" style="width:68px;font:16px Inter,sans-serif;padding:10px 8px;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)"><button type="button" class="chip" data-bxdel="1" aria-label="Remove this dish">✕</button></div>`;
+ return `<details class="fold"${window.bxOpen?' open':''} ontoggle="window.bxOpen=this.open"><summary><span>Breakfast dishes <span class="dim" style="font-weight:400;font-size:15px">${mx.length} dish${mx.length>1?'es':''}</span></span></summary><div class="body"><p class="dim" style="margin:0 0 6px">Cook more than one thing: add each dish and say how many people it's for (${cnt} at breakfast this day). "Ready now" dishes go straight onto the shopping list, scaled to their number of people. Other dishes go to Claude to write the recipe and shopping.</p>
+ <div id="bxRows">${mx.map(row).join('')}</div><div class="dim" id="bxTot" style="font-size:14px"></div>
+ <button type="button" class="btn ghost" id="bxAdd" data-day="${d.id}">+ Add another dish</button> <button type="button" class="btn" id="bxSave" data-day="${d.id}">Save breakfast</button><div class="msg" id="bxMsg"></div></div></details>`}
+function bxTotal(){const t=$('#bxTot');if(!t)return;const n=[...document.querySelectorAll('.bxn')].reduce((a,x)=>a+(+x.value||0),0),c=(D.breakfastCount||{})[(cookSel||'').split('-')[0]]||15;t.textContent=`Covers ${n} of ${c} people${n>c?' (some people get more than one dish)':''}`}
+async function bxSave(dayId,btn){if(!me){picker();return}const m=$('#bxMsg');
+ const rows=[...document.querySelectorAll('.bxr')].map(x=>({ref:x.querySelector('.bxk').value,n:Math.max(0,Math.min(15,Math.round(+x.querySelector('.bxn').value||0)))})).filter(r=>r.ref);
+ if(!rows.length||rows.some(r=>!r.n)){m.textContent='Pick a dish and a number of people for each line.';m.className='msg err';return}
+ btn.disabled=true;btn.textContent='Saving…';
+ try{for(const r of mixOf(dayId)||[])apply(await API('unclaim',r.cl,claims[r.cl].name));
+  const u=claims['use:'+dayId+':breakfast'];if(u)apply(await API('unclaim','use:'+dayId+':breakfast',u.name));
+  const raw=RAW.days.find(x=>x.id===dayId),cnt=(D.breakfastCount||{})[dayId]||15;
+  if(!(rows.length===1&&rows[0].n>=cnt&&!/:/.test(rows[0].ref))){for(let i=0;i<rows.length;i++)apply(await API('claim','bx:'+dayId+':'+i,rows[i].ref+'='+rows[i].n))}
+  else if(rows[0].ref!==(raw.cm||{}).breakfast)apply(await API('claim','use:'+dayId+':breakfast',rows[0].ref));
+  const need=rows.filter(r=>r.ref.startsWith('o:'));
+  for(const r of need){const t=mixTitle(r.ref);apply(await API('addSuggestion',{meal:dayId+'-b',type:'Add a breakfast dish',text:'Add '+t[0]+' for '+r.n+' people\nVeggie version: '+(t[1]||'Claude to suggest'),link:'',name:me}))}
+  render();const m2=$('#bxMsg');if(m2){m2.textContent=need.length?'Saved. Claude writes the recipe and shopping for the new dish'+(need.length>1?'es':'')+' at the next check.':'Saved. The shopping list is updated.';m2.className='msg'}}
+ catch(e){m.textContent=errMsg(e);m.className='msg err';btn.disabled=false;btn.textContent='Save breakfast'}}
 function swapCard(d,list=CS){const raw=RAW.days.find(x=>x.id===d.id),one=list.length===1;
  let h=`<details class="fold" id="swapFold"${window.swapOpen?' open':''} ontoggle="window.swapOpen=this.open"><summary><span>${one?'Swap this '+CN[list[0]].toLowerCase():'Swap a course'}</span></summary><div class="body"><p class="dim" style="margin:0 0 6px">${one?'Swap it':'Swap tonight\u2019s starter, main or dessert'} for any dish we have. "Ready now" dishes swap in straight away and the shopping list updates at once. Other dishes go to Claude to prepare (recipe, shopping, veggie version) and go on at the next check. Whatever comes off goes back into the reserve, so nothing is lost.</p>`;
  for(const c of list){const R=reserveKeys(c),u=useOf(d.id,c),def=(raw.cm||{})[c],cur=activeKey(d,c);
@@ -611,7 +646,7 @@ function renderMeal(m){
   const L=m.day.lunchX||D.lunch;if(RAW.courses)h+=swapCard(m.day,['lunch']);
   h+=`<div class="card"><p style="margin:0 0 6px">Make up everyone's packed lunch in the morning, ready to take up the mountain.</p><dl style="margin:0">${mealRow('Each bag',L.text,L.veg)}</dl>${noteHTML(L.notes,true)}</div>`;
  }else{
-  if(RAW.courses)h+=swapCard(m.day,['breakfast']);
+  if(RAW.courses)h+=mixCard(m.day);
   h+=`<div class="card">${mealRow('Breakfast',m.day.breakfast,m.day.bVeg)}${(useOf(m.day.id,'breakfast')?[]:notes(m.day.notes)).filter(([k,t])=>/breakfast|wrap|toastie|omelette|roll|tortilla/i.test(t)).map(([k,t])=>`<div class="note ${k}"><b>${LABEL[k]}</b>${esc(t)}</div>`).join('')}</div>`;
   h+=(m.day.bRecipes||[]).filter(k=>D.recipes[k]).map(recipeFold).join('');
  }
@@ -638,7 +673,7 @@ function renderMeal(m){
   <button type="button" class="btn" id="ssend">Add it</button><div class="msg" id="smsg"></div>
   ${mine.length?`<div class="sec">Suggested so far</div>${mine.map(s=>`<div class="sug"><div><b>${esc(s.type)}</b> · ${esc(s.name||'Someone')} · <span class="dim">${esc(when(s.at))}</span> <span class="status ${s.status==='done'||s.status==='accepted'?'ok':''}">${esc(s.status||'new')}</span></div><div>${esc(s.text)}</div>${/^https:\/\//.test(s.link||'')?`<a href="${esc(s.link)}" target="_blank" rel="noopener" class="dim">Link</a>`:''}${s.reply?`<div class="reply" style="white-space:pre-line"><b>Reply:</b> ${esc(s.reply)}</div>`:''}</div>`).join('')}`:''}
  </div></details>`;
- $('#cookBox').innerHTML=h;
+ $('#cookBox').innerHTML=h;bxTotal();
 }
 async function claim(m){
  if(!me){picker();return}
@@ -975,7 +1010,7 @@ document.addEventListener('click',e=>{
  else if(t.id==='mback'){cookSel=null;store.set('cookSel',null);renderCook()}
  else if(t.id==='claim')claim(cookSel);
  else if(t.id==='unclaim')unclaim(cookSel);
- else if(t.id==='ssend')sendSug();else if(t.id==='csend')sendChg();
+ else if(t.id==='ssend')sendSug();else if(t.id==='bxAdd'){const b=$('#bxRows');b.insertAdjacentHTML('beforeend',b.lastElementChild?b.lastElementChild.outerHTML.replace(/ selected/g,'').replace(/value="\d*" style/,'value="" style'):'');bxTotal()}else if(t.id==='bxSave')bxSave(t.dataset.day,t);else if(t.dataset.bxdel){const r=t.closest('.bxr');if(document.querySelectorAll('.bxr').length>1)r.remove();bxTotal()}else if(t.id==='csend')sendChg();
  else if(t.id==='scopy'){navigator.clipboard?.writeText($('#smsg').dataset.copy).then(()=>t.textContent='Copied',()=>t.textContent='Couldn\u2019t copy')}
  else if(t.id==='padd')$('#pfile').click();
  else if(t.dataset.ph)bigPhoto(t.dataset.ph);
@@ -992,6 +1027,7 @@ document.addEventListener('click',e=>{
  else if(t.dataset.cdel){const id=t.dataset.cdel;if(delAsk!==id){delAsk=id;renderCosts()}else{delAsk=null;API('deleteCost',id).then(st=>{apply(st);renderCosts()}).catch(()=>{})}}
  else if(t.dataset.s!=null){const st=steps[t.dataset.k]||(steps[t.dataset.k]={});st[t.dataset.s]=!st[t.dataset.s];t.classList.toggle('done')}
 });
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('bxn'))bxTotal()});
 document.addEventListener('change',e=>{if(e.target.id==='ncourse'){const b=$('#nvegBox');if(b)b.style.display=/^veg-/.test(e.target.value)?'none':''}if(e.target.id==='scourse'){const p=$('#sopt');if(p)p.innerHTML=optOpts(e.target.value);$('#soptInfo').textContent=''}
  if(e.target.id==='rcourse'){const p=$('#rpick');if(p)p.innerHTML=pickOpts(e.target.value)}
  const i=e.target.dataset.g;
