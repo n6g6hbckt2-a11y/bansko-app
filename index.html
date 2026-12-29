@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-29.63';
+const APPV='2026-12-29.64';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -402,11 +402,21 @@ async function useMeal(dayId,c,key,btn){if(!me){picker();return}if(btn){btn.disa
   const o=claims['out:'+dayId];if(key&&CS.includes(c)&&(o?o.name==='yes':d.eatOut)){if(o)apply(await API('unclaim','out:'+dayId,o.name));apply(await API('claim','out:'+dayId,'no'))}
   if(!key&&CS.includes(c)&&d.eatOut&&!CS.some(x=>claims['use:'+dayId+':'+x])&&claims['out:'+dayId]&&claims['out:'+dayId].name==='no')apply(await API('unclaim','out:'+dayId,'no'));
   render()}catch(e){if(btn){btn.disabled=false;btn.textContent=errMsg(e)}}}
+async function swapOpt(dayId,c,v,btn){if(!me){picker();return}const [gi,i]=v.split('.').map(Number),r=D.options[gi][1][i],m=$('#swapMsg-'+c);
+ const mid=dayId+({breakfast:'-b',lunch:'-l'}[c]||'-d');btn.disabled=true;
+ try{apply(await API('addSuggestion',{meal:mid,type:'Swap a dish ('+c+')',text:'Swap the '+CN[c].toLowerCase()+' to: '+r[0]+'\nVeggie version: '+(r[1]||'Claude to suggest'),link:r[5]||'',name:me}));render();const m2=$('#swapMsg-'+c);
+  if(m2){const lead=claims[mid]&&claims[mid].name===me;m2.textContent=lead?'Sent. You lead this meal, so Claude puts it on at the next check.':'Sent. Claude prepares it, and it goes on once Phil approves (or straight away if the meal\u2019s lead asked).';m2.className='msg'}}
+ catch(e){if(m){m.textContent=errMsg(e);m.className='msg err'}btn.disabled=false}}
 function swapCard(d,list=CS){const raw=RAW.days.find(x=>x.id===d.id),one=list.length===1;
- let h=`<div class="card"><h3>${one?'Swap this '+CN[list[0]].toLowerCase():'Swap a course'}</h3><p class="dim" style="margin:2px 0 6px">${one?'Swap it':'Swap tonight\u2019s starter, main or dessert'} for one from the reserve. Whatever comes off goes back into the reserve with its recipe and shopping, so nothing is lost. The shopping list updates straight away.</p>`;
+ let h=`<div class="card"><h3>${one?'Swap this '+CN[list[0]].toLowerCase():'Swap a course'}</h3><p class="dim" style="margin:2px 0 6px">${one?'Swap it':'Swap tonight\u2019s starter, main or dessert'} for any dish we have. "Ready now" dishes swap in straight away and the shopping list updates at once. Other dishes go to Claude to prepare (recipe, shopping, veggie version) and go on at the next check. Whatever comes off goes back into the reserve, so nothing is lost.</p>`;
  for(const c of list){const R=reserveKeys(c),u=useOf(d.id,c),def=(raw.cm||{})[c],cur=activeKey(d,c);
   h+=`<div style="border-top:1px solid var(--line,#e3e8ee);padding:8px 0 2px"><div><b>${CN[c]}:</b> ${cur?esc(RAW.courses[cur].title):'<span class="dim">none</span>'}</div>`;
-  h+=R.length?`<select id="swapSel-${c}" aria-label="${CN[c]} from the reserve">${R.map(x=>`<option value="${x}">${esc(RAW.courses[x].title)}${RAW.courses[x].by?' (by '+esc(RAW.courses[x].by)+')':''}</option>`).join('')}</select><button type="button" class="btn" data-swap="${d.id}" data-c="${c}">${cur?'Swap it in':'Add it'}</button>`:`<p class="dim" style="margin:2px 0">No ${CPL[c].toLowerCase()} in reserve.</p>`;
+  const others=[...new Set(D.days.filter(x=>x.id!==d.id).map(x=>activeKey(x,c)).filter(k=>k&&k!==cur))];
+  const have=new Set(Object.values(RAW.courses).flatMap(x=>[x.title.toLowerCase(),(x.text||'').toLowerCase()]));
+  const opt=(D.options||[]).map(([g,rows],gi)=>[g,rows.map((r,i)=>[r,gi+'.'+i]).filter(([r])=>!r[4]&&!have.has(String(r[0]).toLowerCase()))]).filter(([g,rows])=>rows.length&&(c==='breakfast'?g==='Breakfasts':OPTC[g]===c));
+  const lbl=x=>esc(RAW.courses[x].title)+(RAW.courses[x].by?' (by '+esc(RAW.courses[x].by)+')':'');
+  const onDay=k=>D.days.filter(x=>x.id!==d.id&&activeKey(x,c)===k).map(x=>x.label).join(', ');
+  h+=(R.length||others.length||opt.length)?`<select id="swapSel-${c}" aria-label="${CN[c]} options">${R.length?`<optgroup label="Ready now (in reserve)">${R.map(x=>`<option value="k:${x}">${lbl(x)}</option>`).join('')}</optgroup>`:''}${others.length?`<optgroup label="Ready now (also on another day)">${others.map(x=>`<option value="k:${x}">${lbl(x)} (also ${esc(onDay(x))})</option>`).join('')}</optgroup>`:''}${opt.map(([g,rows])=>`<optgroup label="Claude prepares it: ${esc(g)}">${rows.map(([r,v])=>`<option value="o:${v}">${esc(r[0])}</option>`).join('')}</optgroup>`).join('')}</select><button type="button" class="btn" data-swap="${d.id}" data-c="${c}">${cur?'Swap it in':'Add it'}</button><div class="msg" id="swapMsg-${c}"></div>`:`<p class="dim" style="margin:2px 0">No other ${CPL[c].toLowerCase()} yet.</p>`;
   if(u)h+=!def?`<button type="button" class="btn ghost" data-unswap="${d.id}" data-c="${c}">Take it off${raw.eatOut&&!CS.some(x=>x!==c&&useOf(d.id,x))?' (back to eating out)':''}</button>`:(c==='lunch'||!isActive(def))?`<button type="button" class="btn ghost" data-unswap="${d.id}" data-c="${c}">Put back ${esc(RAW.courses[def].title)}</button>`:'';
   h+=`</div>`}
  return h+`</div>`}
@@ -954,7 +964,7 @@ document.addEventListener('click',e=>{
  else if(t.id==='cadd')addCost();
  else if(t.id==='osend')sendOrd();
  else if(t.id==='rsend')sendRes();
- else if(t.dataset.swap){const v=$('#swapSel-'+t.dataset.c).value;if(v)useMeal(t.dataset.swap,t.dataset.c,v,t)}
+ else if(t.dataset.swap){const v=$('#swapSel-'+t.dataset.c).value;if(v.startsWith('k:'))useMeal(t.dataset.swap,t.dataset.c,v.slice(2),t);else if(v.startsWith('o:'))swapOpt(t.dataset.swap,t.dataset.c,v.slice(2),t)}
  else if(t.dataset.unswap)useMeal(t.dataset.unswap,t.dataset.c,null,t);
  else if(t.dataset.usemeal){const dd=$('#useDay').value;useMeal(dd,t.dataset.c,t.dataset.usemeal,t).then(()=>{cookSel=dd+({breakfast:'-b',lunch:'-l'}[t.dataset.c]||'-d');store.set('cookSel',cookSel);renderCook()})}
  else if(t.id==='pyadd')addPay();
