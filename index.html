@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-29.69';
+const APPV='2026-12-29.70';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -623,13 +623,13 @@ function renderMeal(m){
  const mine=sugs.filter(s=>s.meal===m.id).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
  const bk=/-b$/.test(m.id),lu=/-l$/.test(m.id);
  const copt=bk?'<option value="breakfast">Breakfast</option><option value="veg-breakfast">Veggie breakfast</option>':lu?'<option value="lunch">Packed lunch</option>':'<option value="starter">Starter</option><option value="main" selected>Main</option><option value="dessert">Dessert</option><option value="veg-starter">Veggie starter</option><option value="veg-main">Veggie main</option><option value="veg-dessert">Veggie dessert</option><option value="whole">The whole meal</option>';
- h+=`<div class="card"><h3>Suggest a change to this menu</h3><p class="dim" style="margin:2px 0 0">Change something about a dish that's already on: an ingredient, an amount, how it's cooked, or the veggie version. ${claims[m.id]&&me&&claims[m.id].name===me?'You lead this meal, so Claude makes it at the next check.':'Phil approves changes to someone else\u2019s meal.'}</p>
+ h+=`<details class="fold"${window.chgOpen?' open':''} ontoggle="window.chgOpen=this.open"><summary><span>Suggest a change to this menu</span></summary><div class="body"><p class="dim" style="margin:0">Change something about a dish that's already on: an ingredient, an amount, how it's cooked, or the veggie version. ${claims[m.id]&&me&&claims[m.id].name===me?'You lead this meal, so Claude makes it at the next check.':'Phil approves changes to someone else\u2019s meal.'}</p>
   ${me?'':nameBox()}
   <label class="f" for="ccourse">Which part?</label><select id="ccourse">${copt}</select>
   <label class="f" for="ctype">What kind of change</label><select id="ctype"><option>Change an ingredient</option><option>Change an amount</option><option>Add something</option><option>Remove something</option><option>Change how it's cooked</option><option>Something else</option></select>
   <label class="f" for="ctext">Your idea</label><textarea id="ctext" placeholder="Use chicken thighs instead of breast, about 3 kg"></textarea>
-  <button type="button" class="btn" id="csend">Send suggestion</button><div class="msg" id="cmsg2"></div></div>`;
- h+=`<div class="card"><h3>Suggest a new course</h3><p class="dim" style="margin:2px 0 0">Say which course and what the dish is. It goes straight into the swap list for that course, marked "recipe coming". Claude then writes the recipe for 15, the eBag shopping list and a nut-free veggie version, usually at the next check.</p><p class="dim" style="margin:6px 0 0">${claims[m.id]&&me&&claims[m.id].name===me?'<b>You\u2019re leading this meal</b>, so you can swap it in without approval.':'The person leading a meal can swap in new courses without approval. For someone else\u2019s meal, Phil approves.'} Nothing is checked for nuts until Claude has written the recipe.</p>
+  <button type="button" class="btn" id="csend">Send suggestion</button><div class="msg" id="cmsg2"></div></div></details>`;
+ h+=`<details class="fold"${window.newOpen?' open':''} ontoggle="window.newOpen=this.open"><summary><span>Suggest a new course</span></summary><div class="body"><p class="dim" style="margin:0">Say which course and what the dish is. It goes straight into the swap list for that course, marked "recipe coming". Claude then writes the recipe for 15, the eBag shopping list and a nut-free veggie version, usually at the next check.</p><p class="dim" style="margin:6px 0 0">${claims[m.id]&&me&&claims[m.id].name===me?'<b>You\u2019re leading this meal</b>, so you can swap it in without approval.':'The person leading a meal can swap in new courses without approval. For someone else\u2019s meal, Phil approves.'} Nothing is checked for nuts until Claude has written the recipe.</p>
   ${me?'':nameBox()}
   <label class="f" for="ncourse">Which course?</label><select id="ncourse">${bk?'<option value="breakfast">Breakfast</option><option value="veg-breakfast">Veggie version of a breakfast</option>':lu?'<option value="lunch">Packed lunch</option>':'<option value="starter">Starter</option><option value="main" selected>Main</option><option value="dessert">Dessert</option><optgroup label="Vegetarian version (for tonight)"><option value="veg-starter">Veggie starter</option><option value="veg-main">Veggie main</option><option value="veg-dessert">Veggie dessert</option></optgroup>'}</select>
   <label class="f" for="stext">What is it?</label><input type="text" id="stext" maxlength="300" placeholder="Like Thai green curry, or toad in the hole">
@@ -637,7 +637,7 @@ function renderMeal(m){
   <label class="f" for="slink">Recipe or eBag link (optional)</label><input type="url" id="slink" placeholder="https://...">
   <button type="button" class="btn" id="ssend">Add it</button><div class="msg" id="smsg"></div>
   ${mine.length?`<div class="sec">Suggested so far</div>${mine.map(s=>`<div class="sug"><div><b>${esc(s.type)}</b> · ${esc(s.name||'Someone')} · <span class="dim">${esc(when(s.at))}</span> <span class="status ${s.status==='done'||s.status==='accepted'?'ok':''}">${esc(s.status||'new')}</span></div><div>${esc(s.text)}</div>${/^https:\/\//.test(s.link||'')?`<a href="${esc(s.link)}" target="_blank" rel="noopener" class="dim">Link</a>`:''}${s.reply?`<div class="reply" style="white-space:pre-line"><b>Reply:</b> ${esc(s.reply)}</div>`:''}</div>`).join('')}`:''}
- </div>`;
+ </div></details>`;
  $('#cookBox').innerHTML=h;
 }
 async function claim(m){
