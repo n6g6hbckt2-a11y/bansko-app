@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-28.61';
+const APPV='2026-12-29.62';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -610,7 +610,7 @@ function renderMeal(m){
   <a class="chip" href="https://www.ebag.bg/en/" target="_blank" rel="noopener">Browse eBag for ideas</a></div>`}
  // suggestions
  const mine=sugs.filter(s=>s.meal===m.id).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
- h+=`<div class="card"><h3>Suggest a change</h3><p class="dim" style="margin:2px 0 0">Pick another dish from our list, suggest a brand new meal, or change an item or amount. For a new meal, Claude replies here with a recipe for 15, an eBag shopping list and a nut-free veggie version.</p>
+ h+=`<div class="card"><h3>Suggest a change</h3><p class="dim" style="margin:2px 0 0">Pick another dish from our list, suggest a brand new meal, or change an item or amount. For a new meal, Claude replies here with a recipe for 15, an eBag shopping list and a nut-free veggie version.</p><p class="dim" style="margin:6px 0 0">${claims[m.id]&&me&&claims[m.id].name===me?'<b>You\u2019re leading this meal</b>, so your changes go straight in at Claude\u2019s next check, no approval needed. Everything stays nut-free and keeps a veggie version.':'The person leading a meal can change it without approval. Changes to someone else\u2019s meal go to Phil to approve.'}</p>
   ${me?'':nameBox()}
   ${optPicker()}
   <label class="f" for="stype">What kind of change</label><select id="stype"><option>Swap a dish</option><option>Suggest a new meal</option><option>Change an ingredient</option><option>Change an amount</option><option>Add something</option><option>Remove something</option><option>Something else</option></select>
