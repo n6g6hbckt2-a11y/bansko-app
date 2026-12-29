@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-29.65';
+const APPV='2026-12-29.66';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -620,7 +620,7 @@ function renderMeal(m){
   <a class="chip" href="https://www.ebag.bg/en/" target="_blank" rel="noopener">Browse eBag for ideas</a></div></details>`}
  // suggestions
  const mine=sugs.filter(s=>s.meal===m.id).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
- h+=`<div class="card"><h3>Suggest a change</h3><p class="dim" style="margin:2px 0 0">Change the starter, main or dessert: pick another dish from our list, suggest a brand new one, or change an item or amount. For a new meal, Claude replies here with a recipe for 15, an eBag shopping list and a nut-free veggie version.</p><p class="dim" style="margin:6px 0 0">${claims[m.id]&&me&&claims[m.id].name===me?'<b>You\u2019re leading this meal</b>, so your changes go straight in at Claude\u2019s next check, no approval needed. Everything stays nut-free and keeps a veggie version.':'The person leading a meal can change it without approval. Changes to someone else\u2019s meal go to Phil to approve.'}</p>
+ h+=`<div class="card"><h3>Suggest a change</h3><p class="dim" style="margin:2px 0 0">Change the starter, main, dessert or any veggie version: pick another dish from our list, suggest a brand new one, or change an item or amount. For a new meal, Claude replies here with a recipe for 15, an eBag shopping list and a nut-free veggie version.</p><p class="dim" style="margin:6px 0 0">${claims[m.id]&&me&&claims[m.id].name===me?'<b>You\u2019re leading this meal</b>, so your changes go straight in at Claude\u2019s next check, no approval needed. Everything stays nut-free and keeps a veggie version.':'The person leading a meal can change it without approval. Changes to someone else\u2019s meal go to Phil to approve.'}</p>
   ${me?'':nameBox()}
   ${optPicker()}
   <label class="f" for="stype">What kind of change</label><select id="stype"><option>Swap a dish</option><option>Suggest a new meal</option><option>Change an ingredient</option><option>Change an amount</option><option>Add something</option><option>Remove something</option><option>Something else</option></select>
@@ -637,17 +637,17 @@ async function claim(m){
 }
 async function unclaim(m){try{apply(await API('unclaim',m,me));render()}catch(e){$('#cmsg').textContent=errMsg(e);$('#cmsg').className='msg err'}}
 
-function optOpts(c){const O=D.options,bk=/-b$/.test(cookSel||'');return `<option value="">Choose a dish…</option>${O.map(([g,rows],gi)=>(bk?g!=='Breakfasts':(g==='Breakfasts'||(c&&c!=='all'&&OPTC[g]!==c)))?'':`<optgroup label="${esc(g)}">${rows.map((r,i)=>`<option value="${gi}.${i}">${esc(r[0])}${r[4]?' (on '+esc(r[4])+')':''}</option>`).join('')}</optgroup>`).join('')}`}
+function optOpts(c){c=(c||'').replace(/^veg-/,'');if(c==='breakfast')c='';const O=D.options,bk=/-b$/.test(cookSel||'');return `<option value="">Choose a dish…</option>${O.map(([g,rows],gi)=>(bk?g!=='Breakfasts':(g==='Breakfasts'||(c&&c!=='all'&&OPTC[g]!==c)))?'':`<optgroup label="${esc(g)}">${rows.map((r,i)=>`<option value="${gi}.${i}">${esc(r[0])}${r[4]?' (on '+esc(r[4])+')':''}</option>`).join('')}</optgroup>`).join('')}`}
 function optPicker(){const O=D.options;if(!O||/-l$/.test(cookSel||''))return'';const bk=/-b$/.test(cookSel||''),dn=/-d$/.test(cookSel||'');
- return `${dn?`<label class="f" for="scourse">Which course?</label><select id="scourse"><option value="starter">Starter</option><option value="main" selected>Main</option><option value="dessert">Dessert</option><option value="all">The whole dinner</option></select>`:''}<label class="f" for="sopt">Pick from our ${bk?'breakfast':'meal'} options</label><select id="sopt">${optOpts(dn?'main':'')}</select><div class="dim" id="soptInfo" style="font-size:14px;margin-top:4px"></div>`}
+ return `${dn?`<label class="f" for="scourse">Which course?</label><select id="scourse"><option value="starter">Starter</option><option value="main" selected>Main</option><option value="dessert">Dessert</option><option value="all">The whole dinner</option><optgroup label="Vegetarian version"><option value="veg-starter">Veggie starter</option><option value="veg-main">Veggie main</option><option value="veg-dessert">Veggie dessert</option></optgroup></select>`:bk?`<label class="f" for="scourse">Which version?</label><select id="scourse"><option value="breakfast" selected>Breakfast</option><option value="veg-breakfast">Veggie breakfast</option></select>`:''}<label class="f" for="sopt">Pick from our ${bk?'breakfast':'meal'} options</label><select id="sopt">${optOpts(dn?'main':'')}</select><div class="dim" id="soptInfo" style="font-size:14px;margin-top:4px"></div>`}
 function optChosen(v){const info=$('#soptInfo');if(!v){info.textContent='';return}const [gi,i]=v.split('.').map(Number);const [g,rows]=D.options[gi],r=rows[i];
  info.innerHTML=`${esc(g)} · ${esc(r[2])} · ${esc(r[3])}${r[4]?' · already on '+esc(r[4]):''}<br>Veggie: ${esc(r[1])}${r[5]?` · <a href="${esc(r[5])}" target="_blank" rel="noopener">eBag recipe</a>`:''}`;
- $('#stype').value='Swap a dish';const sc=$('#scourse');$('#stext').value=`Swap ${sc&&sc.value!=='all'?'the '+sc.value+' ':''}to: ${r[0]}`;if(r[5])$('#slink').value=r[5]}
+ $('#stype').value='Swap a dish';const sc=$('#scourse');$('#stext').value=`${sc&&/^veg-/.test(sc.value)?'Change the veggie '+sc.value.slice(4)+' to: '+r[0]+(r[1]&&!/^already|same/i.test(r[1])?' ('+r[1]+')':''):'Swap '+(sc&&sc.value!=='all'&&sc.value!=='breakfast'?'the '+sc.value+' ':'')+'to: '+r[0]}`;if(r[5])$('#slink').value=r[5]}
 async function sendSug(){
  const t=$('#stext').value.trim(),l=$('#slink').value.trim(),msg=$('#smsg');
  if(!me){picker();return}
  if(!t){msg.textContent='Write your idea first.';msg.className='msg err';return}
- const sc=$('#scourse');const row={meal:cookSel,type:$('#stype').value+(sc?' ('+(sc.value==='all'?'whole dinner':sc.value)+')':''),text:t.slice(0,2000),link:/^https:\/\//.test(l)?l.slice(0,500):'',name:me,by:myId||'',at:new Date().toISOString(),status:'new',reply:''};
+ const sc=$('#scourse');const row={meal:cookSel,type:$('#stype').value+(sc?' ('+(sc.value==='all'?'whole dinner':sc.value.replace('veg-','veggie '))+')':''),text:t.slice(0,2000),link:/^https:\/\//.test(l)?l.slice(0,500):'',name:me,by:myId||'',at:new Date().toISOString(),status:'new',reply:''};
  const btn=$('#ssend');btn.disabled=true;
  try{apply(await API('addSuggestion',row));renderCook();const m2=$('#smsg');if(m2){m2.textContent='Sent. Thanks!';m2.className='msg'}}
  catch(e){msg.innerHTML=esc(errMsg(e))+' <button type="button" class="chip" id="scopy">Copy it to send to Phil</button>';msg.className='msg err';msg.dataset.copy=`${row.type} for ${cookSel}: ${t}${row.link?' '+row.link:''} (from ${me})`}
