@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-29.72';
+const APPV='2026-12-29.73';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -467,7 +467,7 @@ const skiLunch=d=>!!(d.lunch||d.id==='mon');
 function meals(){const m=[];for(const d of D.days){
  if(d.main)m.push({id:d.id+(outOf(d)?'-o':'-d'),day:d,kind:'Dinner',out:outOf(d),title:dinnerTitle(d),sec:D.sections.indexOf(D.sections.find(s=>s.startsWith(d.label+' dinner')))});
  if(d.breakfast)m.push({id:d.id+'-b',day:d,kind:'Breakfast',title:d.breakfast,sec:5});
- if(skiLunch(d))m.push({id:d.id+'-l',day:d,kind:'Packed lunch',title:'Packed lunches for the slopes',sec:D.sections.findIndex(s=>/lunch/i.test(s))});}
+ if(skiLunch(d))m.push({id:d.id+'-l',day:d,kind:'Packed lunch',title:d.id==='sun'?'Packed lunches for the journey home':'Packed lunches for the slopes',sec:D.sections.findIndex(s=>/lunch/i.test(s))});}
  return m}
 const leadOf=(id,sheet)=>claims[id]?.name||sheet||'';
 const orgOf=d=>leadOf(d.id+'-o','');
