@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-29.66';
+const APPV='2026-12-29.67';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -408,7 +408,7 @@ async function swapOpt(dayId,c,v,btn){if(!me){picker();return}const [gi,i]=v.spl
   if(m2){const lead=claims[mid]&&claims[mid].name===me;m2.textContent=lead?'Sent. You lead this meal, so Claude puts it on at the next check.':'Sent. Claude prepares it, and it goes on once Phil approves (or straight away if the meal\u2019s lead asked).';m2.className='msg'}}
  catch(e){if(m){m.textContent=errMsg(e);m.className='msg err'}btn.disabled=false}}
 function swapCard(d,list=CS){const raw=RAW.days.find(x=>x.id===d.id),one=list.length===1;
- let h=`<div class="card"><h3>${one?'Swap this '+CN[list[0]].toLowerCase():'Swap a course'}</h3><p class="dim" style="margin:2px 0 6px">${one?'Swap it':'Swap tonight\u2019s starter, main or dessert'} for any dish we have. "Ready now" dishes swap in straight away and the shopping list updates at once. Other dishes go to Claude to prepare (recipe, shopping, veggie version) and go on at the next check. Whatever comes off goes back into the reserve, so nothing is lost.</p>`;
+ let h=`<details class="fold" id="swapFold"${window.swapOpen?' open':''} ontoggle="window.swapOpen=this.open"><summary><span>${one?'Swap this '+CN[list[0]].toLowerCase():'Swap a course'}</span></summary><div class="body"><p class="dim" style="margin:0 0 6px">${one?'Swap it':'Swap tonight\u2019s starter, main or dessert'} for any dish we have. "Ready now" dishes swap in straight away and the shopping list updates at once. Other dishes go to Claude to prepare (recipe, shopping, veggie version) and go on at the next check. Whatever comes off goes back into the reserve, so nothing is lost.</p>`;
  for(const c of list){const R=reserveKeys(c),u=useOf(d.id,c),def=(raw.cm||{})[c],cur=activeKey(d,c);
   h+=`<div style="border-top:1px solid var(--line,#e3e8ee);padding:8px 0 2px"><div><b>${CN[c]}:</b> ${cur?esc(RAW.courses[cur].title):'<span class="dim">none</span>'}</div>`;
   const others=[...new Set(D.days.filter(x=>x.id!==d.id).map(x=>activeKey(x,c)).filter(k=>k&&k!==cur))];
@@ -419,7 +419,7 @@ function swapCard(d,list=CS){const raw=RAW.days.find(x=>x.id===d.id),one=list.le
   h+=(R.length||others.length||opt.length)?`<select id="swapSel-${c}" aria-label="${CN[c]} options">${R.length?`<optgroup label="Ready now (in reserve)">${R.map(x=>`<option value="k:${x}">${lbl(x)}</option>`).join('')}</optgroup>`:''}${others.length?`<optgroup label="Ready now (also on another day)">${others.map(x=>`<option value="k:${x}">${lbl(x)} (also ${esc(onDay(x))})</option>`).join('')}</optgroup>`:''}${opt.map(([g,rows])=>`<optgroup label="Claude prepares it: ${esc(g)}">${rows.map(([r,v])=>`<option value="o:${v}">${esc(r[0])}</option>`).join('')}</optgroup>`).join('')}</select><button type="button" class="btn" data-swap="${d.id}" data-c="${c}">${cur?'Swap it in':'Add it'}</button><div class="msg" id="swapMsg-${c}"></div>`:`<p class="dim" style="margin:2px 0">No other ${CPL[c].toLowerCase()} yet.</p>`;
   if(u)h+=!def?`<button type="button" class="btn ghost" data-unswap="${d.id}" data-c="${c}">Take it off${raw.eatOut&&!CS.some(x=>x!==c&&useOf(d.id,x))?' (back to eating out)':''}</button>`:(c==='lunch'||!isActive(def))?`<button type="button" class="btn ghost" data-unswap="${d.id}" data-c="${c}">Put back ${esc(RAW.courses[def].title)}</button>`:'';
   h+=`</div>`}
- return h+`</div>`}
+ return h+`</div></details>`}
 const outOf=d=>{const c=claims['out:'+d.id];return c?c.name==='yes':!!d.eatOut};
 const dinnerTitle=d=>outOf(d)?'Eating out':d.eatOut?'Dinner not planned yet':(d.main||'').split('. ')[0].split(', made')[0];
 async function setOut(dayId,val,btn){const c=claims['out:'+dayId];if(btn){btn.disabled=true;btn.textContent='Saving…'}
