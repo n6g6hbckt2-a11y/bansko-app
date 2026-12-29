@@ -326,7 +326,7 @@ const when=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',mont
 
 let RAW=null,D=null,prof=store.get('prof','all'),dayId=null,view='days',got=store.get('got',{}),steps={};
 let me=store.get('name',''),myId=store.get('pid',null),db=null,assets=null;
-const APPV='2026-12-29.74';
+const APPV='2026-12-29.75';
 // Pick up a new version of this page as soon as it's out (GitHub Pages can cache for 10 minutes).
 async function checkUpdate(){try{const r=await fetch('./?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.replace('./?v='+encodeURIComponent(m[1]))}catch(e){}}
 // Pull down from the top to refresh
@@ -602,6 +602,7 @@ function renderCook(){
    for(const c of ALLC){const R=reserveKeys(c);
     h+=`<details class="fold" id="mf-R${c}"${mfOpen.has('mf-R'+c)?' open':''}><summary><span>${CPL[c]} <span class="dim" style="font-weight:400">(${R.length})</span></span></summary><div class="body"><div class="list">`+(R.length?R.map(k=>{const r=RAW.courses[k];return `<button type="button" class="item" data-meal="res:${k}"><span><b>${esc(r.title)}</b><small>${r.by?'Prepared by '+esc(r.by):'From the original menu'}</small></span><span class="tag">Reserve</span></button>`}).join(''):`<p class="empty">No ${CPL[c].toLowerCase()} in reserve.</p>`)+`</div></div></details>`}
    h+=`</div></details>`;
+   if(D.vegExtras){const VX=Object.entries(D.vegExtras).filter(([k,v])=>D.recipes[v.recipe]);if(VX.length)h+=`<details class="fold" id="mf-V"${mfOpen.has('mf-V')?' open':''}><summary><span><span class="mfT">Veggie mains for 2</span><span class="dim" style="font-weight:400;font-size:15px">${VX.length} recipes</span></span></summary><div class="body"><p class="dim" style="margin:0 0 6px">Ready-to-go recipes for the 2 veggies, with eBag shopping. To use one on a night, open that dinner and use "Suggest a change" &gt; Veggie main. Kat can change any veggie version without approval.</p>${VX.map(([k,v])=>`<div style="border-top:1px solid var(--line,#e3e8ee);padding:8px 0">${recipeFold(v.recipe)}<details class="fold"><summary><span>Shopping <span class="dim" style="font-weight:400;font-size:15px">${v.shop.length} items · ${eur(v.cost||v.shop.reduce((a,x)=>a+(+x[3]||0),0))}</span></span></summary><div class="body"><div class="items" style="padding:0">${v.shop.map(x=>shopRow([0,...x],-1)).join('')}</div></div></details></div>`).join('')}</div></details>`}
    const rq=sugs.filter(x=>x.meal==='reserve').sort((a,b)=>(b.at||'').localeCompare(a.at||''));
    h+=`<details class="fold" id="mf-P"${mfOpen.has('mf-P')?' open':''}><summary>Prepare a meal with Claude</summary><div class="body"><p class="dim" style="margin:0">Pick a dish we already have, or describe your own. Every dish comes with a vegetarian version, so say what it is or leave it to Claude. Claude writes the recipe for 15, the eBag shopping for both versions and keeps it all nut-free. It goes into the reserve with your name on it, and the veggie version swaps in and out with it.</p>
     ${me?'':nameBox()}<label class="f" for="rcourse">Which course?</label><select id="rcourse"><option value="starter">Starter</option><option value="main" selected>Main</option><option value="dessert">Dessert</option><option value="breakfast">Breakfast</option><option value="lunch">Packed lunch</option></select>
